@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0c2730">
-<meta name="lab99-build" content="10">
+<meta name="lab99-build" content="11">
 <title>Lab99</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
 <style>
@@ -40,6 +40,8 @@ nav button[aria-current=page]{color:var(--mint)}
 .sum{font-size:20px;font-weight:800;line-height:1.3;margin:0 0 4px}
 .swap{display:grid;grid-template-columns:auto 1fr;gap:14px;width:100%;text-align:left;margin:10px 0;padding:12px;border-radius:18px;align-items:start;font-weight:400}
 .swapbox{display:grid;grid-template-columns:1fr 48px;background:var(--panel);border-radius:18px;margin:10px 0;overflow:hidden}.swapbox .swap{margin:0;background:none;padding-right:4px}
+.swapbox .swap{grid-template-columns:72px 1fr}.swap>img,.swap>i{width:72px;aspect-ratio:5/7;border-radius:5px;background:var(--deep);object-fit:cover}.ex{display:block;font-size:14.5px;line-height:1.45}
+.grp{margin:0 0 28px}.gh{display:flex;gap:12px;align-items:center;margin:0 0 8px}.gh img,.gh i{width:44px;aspect-ratio:5/7;border-radius:4px;object-fit:cover;background:var(--deep)}.gh b{display:block;font-size:18px;line-height:1.25}.gh .small{display:block}
 .votes{display:grid;align-content:center;gap:2px}.votes button{background:none;padding:0;min-height:48px;color:var(--dim)}.votes svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}.votes .down svg{transform:rotate(180deg)}.votes [aria-pressed=true]{color:var(--mint)}.votes [aria-pressed=true] svg{fill:currentColor}
 .picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin:14px 0 80px;align-items:start}.picks button{padding:6px;display:flex;flex-direction:column;gap:4px;text-align:left;font-size:13px;line-height:1.25;border:3px solid transparent}.picks img{width:100%;aspect-ratio:5/7;border-radius:6px}.picks small{color:var(--dim);font-size:13px;font-weight:400}.picks [aria-pressed=true]{border-color:var(--mint)}
 .foot{position:sticky;bottom:-22px;margin:0 -18px -22px;padding:12px 18px 20px;background:var(--deep);display:flex;gap:8px}.foot button{flex:1}
@@ -143,7 +145,36 @@ function profile(deck){
  const themes=Object.entries(w).map(([k,v])=>[k,v-(base[k]||0)]).filter(x=>x[1]>=6).sort((a,b)=>b[1]-a[1]).slice(0,3);
  const mx=themes[0]?.[1]||1;
  const tribe=Object.entries(tr).filter(([k,v])=>v>=(k==="Human"?20:14)).sort((a,b)=>b[1]-a[1])[0]?.[0]||null;
- return{themes:themes.map(([k,v])=>[k,v/mx]),tribe,n}}
+ const th=themes.map(([k,v])=>[k,v/mx]);return{themes:th,tribe,n,axes:findAxes(deck,th,tribe),powDraw:deck.cmd.some(powDraw),custom:!!deck.plan}}
+/* ---- Plan de jeu : ce que le deck veut faire, et ce que chaque carte y apporte ---- */
+const AX={ramp:"Accélérer",fat:"Grosses créatures",sac:"Sacrifier",rean:"Réanimer",gy:"Remplir le cimetière"};
+const axLabel=k=>AX[k]||(THEMES[k]?THEMES[k][0][0].toUpperCase()+THEMES[k][0].slice(1):k);
+const powDraw=c=>/draws? cards equal to [^.]*power/.test(info(c).o);
+const selfGrow=c=>/~ enters with|counters? on (~|itself)/.test(info(c).o);
+const pumps=c=>info(c).th.has("counters")&&!selfGrow(c);
+/* deck.plan (choix du joueur) remplace la détection */
+function findAxes(deck,themes,tribe){const L=deck.list.filter(x=>!isLand(x.c)).map(x=>x.c),C=deck.cmd,n=f=>L.filter(f).length,w={};
+ const cost=Math.max(0,...C.map(c=>c.cmc)),avg=L.length?L.reduce((a,c)=>a+c.cmc,0)/L.length:0;
+ w.ramp=cost>=5||avg>3.3?.8:cost>=4?.6:.4;
+ const fat=n(c=>/Creature/.test(front(c.t))&&+c.pow>=5);if(C.some(c=>powDraw(c)||/creature's power|greatest power|power (4|5|6) or greater/.test(info(c).o)))w.fat=1;else if(fat>=8)w.fat=Math.min(1,fat/14);
+ const so=n(c=>feats(c).has("sacout"));if(C.some(c=>feats(c).has("sacout")))w.sac=.8;else if(so>=5)w.sac=Math.min(.8,so/10);
+ const re=n(c=>feats(c).has("recur:board"));if(C.some(c=>feats(c).has("recur:board")))w.rean=1;else if(re>=4)w.rean=Math.min(.9,.3+re/10);
+ for(const[k,v]of themes){if(k==="big"||k==="sac")continue;if(k==="grave"){if(!w.rean)w.gy=v;continue}w[k]=Math.max(.35,v*.9)}
+ if(deck.plan){for(const k of Object.keys(w))if(!deck.plan.includes(k))delete w[k];for(const k of deck.plan)w[k]??=.9}
+ return Object.entries(w)}
+function contrib(c,k){const i=info(c),f=feats(c),cr=/Creature/.test(front(c.t)),pw=+c.pow||0;
+ if(k==="ramp")return i.r.has("ramp")?(c.cmc<=1?1:c.cmc<=2?.9:c.cmc<=3?.6:c.cmc<=4?.35:.2):0;
+ if(k==="fat")return Math.max(cr&&pw>=4?Math.min(1,(pw-3)/4):0,pumps(c)?.5:0,selfGrow(c)&&cr?.35:0,powDraw(c)?.9:0,i.th.has("big")&&!(cr&&pw>=5)?.5:0);
+ if(k==="sac")return f.has("sacout")?1:/return ~ from your graveyard/.test(i.o)?.6:i.th.has("sac")?.55:f.has("tokens")?.4:cr?.12:0;
+ if(k==="rean")return f.has("recur:board")?1:f.has("recur:hand")?.5:/\bmill|discard (a|two|three|that|your)/.test(i.o)?.35:cr&&pw>=6?.3:0;
+ if(k==="gy")return i.th.has("grave")?1:0;
+ return i.th.has(k)?1:0}
+/* Somme à rendement décroissant : une carte qui sert deux étapes du plan vaut plus qu'une carte spécialisée */
+function planFit(c,p){const a=(p.axes||[]).map(([k,w])=>w*contrib(c,k));if(p.tribe&&info(c).tribes.includes(p.tribe))a.push(.7);a.sort((x,y)=>y-x);return Math.min(1,((a[0]||0)+.4*(a[1]||0)+.2*(a[2]||0))/1.3)}
+/* Une accélération piochée au tour 8 sert-elle encore à quelque chose ? */
+function late(c,p){const i=info(c),f=feats(c),ax=new Map(p.axes||[]);if(!i.r.has("ramp")||c.cmc>4)return .6;let l=0;
+ if(/Creature/.test(front(c.t)))l+=ax.has("sac")?.25:.1;if(pumps(c))l+=ax.has("fat")||ax.has("counters")?.45:.15;
+ if([...f].some(x=>x.startsWith("draw")))l+=.3;if(/for each|equal to|add \{.\}\{.\}|add (two|three)/.test(i.o))l+=.2;if(f.has("sacout"))l+=.2;return Math.min(1,l)}
 function synergy(c,p){const i=info(c);let s=0,t=0;for(const[k,w]of p.themes){t+=w;if(i.th.has(k))s+=w;else if(k==="big"&&i.th.has("counters"))s+=w*.5/* un marqueur = 1 de force */}
  s=t?s/Math.min(t,1.5):0;if(p.tribe&&(i.tribes.includes(p.tribe)||new RegExp("\\b"+low(p.tribe)+"s?\\b").test(i.o)||/of the chosen type/.test(i.o)))s+=.5;return Math.min(1,s)}
 
@@ -216,10 +247,10 @@ function landSimilar(a,b){let s;const fa=fetches(a),fb=fetches(b);
  const ua=landUse(a),ub=landUse(b);if(ua.size>1&&jac(ua,ub)<.3)return s*.4;/* effet utile perdu : pas un équivalent */
  const lost=landTypes(a).filter(t=>!landTypes(b).includes(t)).length;return Math.max(0,s-(condLand(b)&&!condLand(a)?.15:0)-.12*lost-(info(b).tapped&&!info(a).tapped?.12:0))}
 const jac=(a,b)=>{let i=0;for(const x of a)if(b.has(x))i++;return a.size+b.size?i/(a.size+b.size-i):0};
-function similar(a,b){const A=info(a),B=info(b);
+function similar(a,b,p){const A=info(a),B=info(b);
  if(A.r.has("land")!==B.r.has("land"))return 0;
  if(A.r.has("land"))return landSimilar(a,b);
- const cov=cover(a,b);if(cov<.5)return 0;
+ const cov=cover(a,b);if(cov<.5&&!(p&&A.r.has("ramp")&&B.r.has("ramp")&&!A.r.has("draw")&&a.cmc<=3&&planFit(b,p)>planFit(a,p)+.05))return 0;/* autre façon d'accélérer, admise si elle sert mieux le plan */
  if(feats(a).has("draw:repeat")&&!feats(b).has("draw:repeat"))return 0;/* un moteur de pioche ne se remplace pas par une pioche unique */
  if(/(opponent|player)[^.]*gains? control of (~|this|it)/.test(B.o)&&!/gains? control of (~|this|it)/.test(A.o))return 0;/* les adversaires peuvent te le prendre */
  const drop=a.cmc-b.cmc;if(drop>(a.cmc>=6?3:2))return 0;/* 9 manas et 2 manas ne jouent pas le même rôle */
@@ -230,8 +261,10 @@ function similar(a,b){const A=info(a),B=info(b);
  const txt=Math.min(1,jac(A.tok,B.tok)*2);
  let type=A.main===B.main?1:.45;if(A.main==="Instant"&&B.main==="Sorcery")type=.3;if(A.main==="Sorcery"&&B.main==="Instant")type=1;
  const d=b.cmc-a.cmc,cost=Math.max(0,1-(d>0?d/2.5:-d/4));
- const t1=A.r.has("ramp")&&a.cmc<=1&&b.cmc>=2?.15:0;return(.42*role+.23*txt+.15*type+.2*cost)*(.7+.3*cov)-t1}
-const value=(c,p)=>power(c)+.3*synergy(c,p)-(isLand(c)?0:info(c).r.has("ramp")&&c.cmc<=3?.07:.035)*c.cmc;
+ const t1=A.r.has("ramp")&&a.cmc<=1&&b.cmc>=2?.15:0;return(.42*role+.23*txt+.15*type+.2*cost)*(.7+.3*Math.max(cov,.4))-t1*(p&&late(b,p)>late(a,p)+.2?.3:1)}
+/* Le plan passe avant la popularité */
+const worth=(c,p)=>{const i=info(c),rp=i.r.has("ramp");if(isLand(c))return power(c);return .32*power(c)+.6*planFit(c,p)+.28*late(c,p)+(rp&&c.cmc<=1?.12:0)+(rp&&/mana of any (one )?color/.test(i.o)?.04:0)-(rp&&c.cmc<=3?.07:.03)*c.cmc};
+const value=(c,p)=>p.axes?worth(c,p):power(c)+.3*synergy(c,p)-(isLand(c)?0:info(c).r.has("ramp")&&c.cmc<=3?.07:.035)*c.cmc;
 /* Le remplacement garde-t-il le deck sous le bracket visé ? */
 function allowed(c,an,max,old){if(!c.legal)return false;const i=info(c),oi=info(old);
  if(max<5&&i.mld)return false;if(max<4&&(FAST.has(c.n)||i.extra&&an.extra.length-(oi.extra?1:0)>=1))return false;
@@ -255,22 +288,50 @@ function reason(a,b,p){const A=info(a),B=info(b),r=[];const s=[...A.r].filter(x=
  const th=p.themes.map(x=>x[0]).filter(k=>B.th.has(k)||k==="big"&&B.th.has("counters"));if(th.length)r.push("synergie "+th.map(k=>THEMES[k][0]).join(", "));
  if(p.tribe&&B.tribes.includes(p.tribe))r.push("type "+p.tribe);
  const role=r.filter(x=>x.startsWith("même rôle")),rest=r.filter(x=>!x.startsWith("même rôle"));return[...role,...rest.filter(x=>NEG.test(x)),...rest.filter(x=>!NEG.test(x))]}
-function options(card,pool,deck,an,mode,max){const p=an.prof,have=new Set([...deck.cmd,...deck.list.map(x=>x.c)].map(c=>c.oid)),out=[],v0=value(card,p),p0=card.eur;
+/* loose : accepte aussi les compromis, pour pouvoir toujours montrer des choix */
+function options(card,pool,deck,an,mode,max,loose){const p=an.prof,have=new Set([...deck.cmd,...deck.list.map(x=>x.c)].map(c=>c.oid)),out=[],v0=value(card,p),p0=card.eur;
  if(mode==="cheap"&&p0==null)return[];
  for(const c of pool){if(have.has(c.oid)||isBasic(c)||!fits(c,an.id)||!allowed(c,an,max,card))continue;
   if(mode==="cheap"&&(c.eur==null||c.eur>p0-.0099))continue;
-  const s=similar(card,c);if(s<(mode==="cheap"?.5:.48))continue;
+  const s=similar(card,c,p);if(s<(mode==="cheap"?.5:.45))continue;
   if(mode==="up"&&(isLand(c)?!landGain(card,c,an.id):c.cmc-card.cmc>1))continue;const g=value(c,p)-v0;
-  if(mode==="up"){if(g<.07)continue;out.push({c,s,g,rank:s*.9+Math.min(g,.5)})}
-  else{if(g<-.28)continue;out.push({c,s,g,rank:s+.8*Math.min(g,.15)+.12*(1-c.eur/p0)})}}
+  if(mode==="up"){if(g<(loose?-.16:.07)||loose&&isLand(c)&&g<0)continue;out.push({c,s,g,fit:planFit(c,p),rank:s*.6+1.4*Math.min(g,.5)})}
+  else{if(g<-.28)continue;out.push({c,s,g,fit:planFit(c,p),rank:s*.7+1.2*Math.min(g,.2)+.3+0*.8*Math.min(g,.15)+.12*(1-c.eur/p0)})}}
  return out.sort((a,b)=>b.rank-a.rank)}
 /* Avis des joueurs : un échange refusé disparaît, un échange approuvé passe devant */
 const voted=(a,o,vote)=>o.filter(x=>vote(a,x.c)>=0).sort((x,y)=>vote(a,y.c)-vote(a,x.c));
-function plan(pool,deck,an,mode,max,vote=()=>0){const rows=[];for(const{c}of deck.list){if(isBasic(c))continue;const o=voted(c,options(c,pool,deck,an,mode,max),vote);if(o.length)rows.push({c,o})}
- const used=new Set(),res=[];
- rows.sort((a,b)=>mode==="cheap"?b.c.eur-a.c.eur:b.o[0].rank-a.o[0].rank);
- for(const r of rows){const x=r.o.find(y=>!used.has(y.c.oid));if(!x)continue;used.add(x.c.oid);res.push({old:r.c,...x})}
- return res.sort((a,b)=>mode==="cheap"?(b.old.eur-b.c.eur)-(a.old.eur-a.c.eur):b.rank-a.rank)}
+/* Trois choix vraiment différents : le meilleur, celui qui sert le mieux le plan, le moins cher */
+function three(o){if(!o.length)return[];const r=[{...o[0],tag:"Notre choix"}],rest=o.slice(1,14);
+ const take=(f,tag,ok)=>{const x=rest.filter(y=>!r.some(z=>z.c.oid===y.c.oid)&&ok(y)).sort(f)[0];if(x)r.push({...x,tag})};
+ take((a,b)=>b.fit-a.fit||b.rank-a.rank,"Pour ton plan",y=>y.fit>r[0].fit+.03);
+ take((a,b)=>(a.c.eur??99)-(b.c.eur??99),"Petit budget",y=>y.c.eur!=null&&y.c.eur<(r[0].c.eur??99)*.6);
+ while(r.length<3){const n=r.length;take((a,b)=>b.rank-a.rank,"Alternative",()=>true);if(r.length===n)break}return r}
+function plan(pool,deck,an,mode,max,vote=()=>0){const rows=[],used={};
+ for(const{c}of deck.list){if(isBasic(c))continue;const all=voted(c,options(c,pool,deck,an,mode,max,true),vote),top=all.filter(x=>mode==="cheap"||x.g>=.07||vote(c,x.c)>0);if(top.length)rows.push({c,all,top})}
+ rows.sort((a,b)=>mode==="cheap"?b.c.eur-a.c.eur:b.top[0].g-a.top[0].g);const res=[];
+ for(const r of rows){const free=y=>(used[y.c.oid]||0)<2,f=r.top.find(free);if(!f)continue;const opts=three([f,...r.all.filter(y=>y!==f&&free(y))]);for(const o of opts)used[o.c.oid]=(used[o.c.oid]||0)+1;res.push({old:r.c,opts})}
+ return mode==="cheap"?res.sort((a,b)=>(b.old.eur-b.opts[0].c.eur)-(a.old.eur-a.opts[0].c.eur)):res}
+/* Explication en une ou deux phrases, construite uniquement sur des faits calculés */
+function explain(a,b,p,cmd="ton commandant"){const A=info(a),B=info(b),f=feats(b),fa=feats(a),ax=new Map(p.axes||[]),pos=[],cr=/Creature/.test(front(b.t)),pw=+b.pow||0,g=b.tg||{},eat=p.powDraw&&ax.has("sac");
+ if(isLand(b)){const s=split(a,b,p);return(s.gain.length?up1(s.gain.join(", "))+". ":"Donne les mêmes couleurs utiles. ")+(s.loss.length?"En échange : "+s.loss.join(", ")+".":"")}
+ if(B.r.has("ramp"))pos.push(b.cmc<=2?`se joue tour ${Math.max(1,b.cmc)} pour accélérer`:"accélère un peu plus tard dans la partie");
+ if((ax.has("fat")||ax.has("counters"))&&pumps(b))pos.push(/spent to cast a creature/.test(B.o)?`chaque créature lancée avec son mana gagne un marqueur +1/+1${eat?`, donc une carte de plus quand ${cmd} la sacrifie`:""}`:`ses marqueurs rendent tes créatures plus grosses${eat?", donc ta pioche aussi":""}`);
+ if(ax.has("fat")&&powDraw(b))pos.push("transforme la force de tes créatures en cartes");
+ if(ax.has("fat")&&cr&&pw>=5)pos.push(eat?`la sacrifier avec ${cmd} pioche ${pw} cartes`:`menace de force ${pw}`);
+ if(f.has("recur:board"))pos.push("ramène une créature du cimetière directement en jeu");else if(f.has("recur:hand"))pos.push("récupère une carte du cimetière");
+ if(f.has("sacout"))pos.push(ax.has("sac")?"donne un moyen de plus de sacrifier tes créatures":"permet de sacrifier tes créatures");
+ if(ax.has("sac")&&/whenever [^.]*\bdies\b/.test(B.o))pos.push("te récompense quand des créatures meurent");
+ if(f.has("draw:repeat")&&!powDraw(b))pos.push("pioche à répétition");else if(f.has("draw:once")&&!powDraw(b))pos.push("fait piocher une fois");
+ if(B.r.has("wipe"))pos.push("nettoie la table");else if(f.has("rem:any"))pos.push("gère presque n'importe quelle menace");else if(f.has("rem:creature"))pos.push("gère une créature gênante");else if(f.has("rem:artench"))pos.push("gère un artefact ou un enchantement");
+ if(B.r.has("counter"))pos.push("annule un sort adverse");if(B.r.has("tutor"))pos.push("va chercher la carte dont tu as besoin");if(B.r.has("protect"))pos.push("protège tes cartes importantes");
+ for(const[k]of p.axes||[])if(!AX[k]&&!["counters","big","sac","grave"].includes(k)&&B.th.has(k)&&pos.length<3)pos.push(`sert ton thème ${THEMES[k][0]}`);
+ if(p.tribe&&B.tribes.includes(p.tribe))pos.push(`compte comme ${p.tribe}`);
+ if(B.r.has("ramp")&&cr&&ax.has("sac")&&!pumps(b)&&pos.length<3)pos.push("reste une créature à sacrifier plus tard");
+ if(!pos.length)pos.push("a un effet proche");
+ const neg=split(a,b,p).loss.filter(x=>!/manas? de plus/.test(x)).map(x=>x.replace(/^perd : /,"plus de ").replace("perd une accélération de tour 1","un tour plus lente au démarrage").replace(/^perd /,"perd ").replace("seulement","vise seulement"));
+ const d=b.cmc-a.cmc;if(d>0&&!neg.some(x=>/tour plus lente/.test(x)))neg.unshift(`coûte ${d} mana${d>1?"s":""} de plus`);else if(d<0)pos.push(`coûte ${-d} mana${d<-1?"s":""} de moins`);
+ return up1(pos.slice(0,2).concat(d<0&&pos.length>2?pos.slice(-1):pos.slice(2,3)).join(", et ").replace(/, et (?=.*, et )/g,", "))+"."+(neg.length?" En échange : "+neg.slice(0,2).join(", ")+".":"")}
+const up1=s=>s[0].toUpperCase()+s.slice(1);
 
 /* Même contenu que reason, séparé pour l'affichage */
 function split(a,b,p){const r=reason(a,b,p),role=r.find(x=>x.startsWith("même rôle"));return{role:role?role.replace("même rôle : ",""):"",loss:r.filter(x=>x!==role&&NEG.test(x)),gain:r.filter(x=>x!==role&&!NEG.test(x))}}
@@ -284,6 +345,10 @@ function queries(an){const id=an.id.length?"id<="+an.id.join("").toLowerCase():"
  const T={tokens:'o:create o:"creature token"',counters:'o:"+1/+1 counter"',grave:'o:graveyard',sac:'o:sacrifice',artifacts:'o:artifact',ench:'o:enchantment',spells:'(o:"instant or sorcery" or o:"instant and sorcery" or o:"noncreature spell")',life:'o:"gain" o:"life"',landfall:'(o:landfall or o:"additional land")',blink:'(o:"return it to the battlefield" or o:"another creature")',equip:'(t:equipment or t:aura or o:equipped)',attack:'(o:attacks or o:"combat damage to a player")',discard:'o:discard',drain:'(o:"each opponent loses" or o:"damage to each opponent")',big:'(o:"power 4 or greater" or pow>=6)'};
  for(const[k]of an.prof.themes){q.push(`${base} -t:land ${T[k]}`);q.push(`${base} -t:land ${T[k]} eur<=1`)}
  if(an.prof.tribe)q.push(`${base} (t:${an.prof.tribe} or o:${an.prof.tribe})`);
+ const ax=new Map(an.prof.axes||[]);
+ if(ax.has("fat")){q.push(`${base} t:creature pow>=6`,`${base} t:creature pow>=5 eur<=1`);q.push({q:`${base} t:creature otag:mana-dork (o:counter or pow>=3)`,alt:`${base} t:creature o:"{T}: Add" (o:counter or pow>=3)`})}
+ if(ax.has("rean")&&!an.prof.themes.some(x=>x[0]==="grave"))q.push(`${base} -t:land o:"graveyard to the battlefield"`);
+ for(const k of ax.keys())if(T[k]&&!an.prof.themes.some(x=>x[0]===k))q.push(`${base} -t:land ${T[k]}`);
  q.push(`${base} t:creature o:"{T}: Add" mv<=2`);q.push(`${base} -t:land o:"graveyard onto the battlefield"`);q.push(`${base} t:creature`);const end=x=>x&&x+" prefer:eur-low";return q.map(x=>typeof x==="string"?{q:end(x)}:{...x,q:end(x.q),alt:end(x.alt)})}
 
 /* Decks à construire : free = [{c,q}] cartes possédées et inutilisées */
@@ -314,7 +379,7 @@ function hyper(N,K,n,lo,hi){const C=(a,b)=>{if(b<0||b>a)return 0;let r=1;for(let
 function strategy(deck,an){const nm=(a,n=4)=>[...new Map(a.map(c=>[c.oid,c])).values()].sort((x,y)=>power(y)-power(x)).slice(0,n).map(c=>c.n).join(", ");
  const L=deck.list.map(x=>x.c),p=an.prof,cmd=deck.cmd,cost=Math.max(0,...cmd.map(c=>c.cmc)),key=L.filter(c=>!isLand(c)&&synergy(c,p)>.45&&!info(c).r.has("wipe")).sort((a,b)=>value(b,p)-value(a,p));
  const fin=L.filter(isFinisher),early=an.by.ramp.filter(c=>c.cmc<=3),N=an.size-cmd.length,S=[];
- const th=p.themes.map(x=>THEMES[x[0]][0]);
+ const th=p.axes.map(x=>axLabel(x[0]).toLowerCase());
  S.push(["Le plan",[`Deck ${[p.tribe?"tribal "+p.tribe:"",...th].filter(Boolean).join(", ")||"généraliste"}, mené par ${cmd.map(c=>c.n).join(" et ")||"(commandant non défini)"}.`,
   key.length?`Cartes qui font tourner le deck : ${key.slice(0,6).map(c=>c.n).join(", ")}.`:"Peu de synergies nettes détectées : le deck gagne surtout à la qualité de ses cartes."]]);
  const pr=N>7?hyper(N,an.cnt.land,7,2,4):0;
@@ -329,7 +394,7 @@ function strategy(deck,an){const nm=(a,n=4)=>[...new Map(a.map(c=>[c.oid,c])).va
  const weak=Object.entries(TARGET).filter(([r,t])=>an.cnt[r]<t*.8).map(([r,t])=>`${ROLE[r]} : ${an.cnt[r]} (repère : ${t})`);
  if(an.cnt.land>40)weak.push(`beaucoup de terrains : ${an.cnt.land}`);if(an.avg>3.6)weak.push(`courbe lourde : coût moyen ${an.avg.toFixed(1)}`);
  S.push(["Points faibles",weak.length?weak:["Rien sous les repères habituels d'un deck Commander."]]);return S}
-return{applyTags,voted,split,landGain,feats,value,profile,ROLE,THEMES,TARGET,RULES_DATE,info,power,synergy,analyse,similar,options,plan,queries,build,strategy,reason,isLand,isBasic,canLead,fits,front,hyper}})();
+return{AX,axLabel,planFit,late,contrib,explain,three,applyTags,voted,split,landGain,feats,value,profile,ROLE,THEMES,TARGET,RULES_DATE,info,power,synergy,analyse,similar,options,plan,queries,build,strategy,reason,isLand,isBasic,canLead,fits,front,hyper}})();
 if(typeof module!=="undefined")module.exports=E;
 </script><script>
 "use strict";
@@ -423,7 +488,7 @@ function parseColl(t){const rows=parseCSV(t),h=rows[0].map(x=>x.trim().toLowerCa
  return[...m.values()]}
 /* ---- modèle ---- */
 const names=d=>[...d.cmd.map(n=>({n})),...d.list];
-function real(d){return{cmd:d.cmd.map(n=>mem.get(key(n))).filter(Boolean),list:d.list.map(x=>({c:mem.get(key(x.n)),q:x.q})).filter(x=>x.c)}}
+function real(d){return{plan:d.plan,cmd:d.cmd.map(n=>mem.get(key(n))).filter(Boolean),list:d.list.map(x=>({c:mem.get(key(x.n)),q:x.q})).filter(x=>x.c)}}
 const missing=d=>names(d).filter(x=>!mem.has(key(x.n))).map(x=>x.n);
 function freeCards(){const used={};for(const d of decks)for(const x of names(d))used[key(x.n)]=(used[key(x.n)]||0)+(x.q||1);return coll.map(x=>({...x,q:x.q-(used[key(x.n)]||0)})).filter(x=>x.q>0)}
 const ana=d=>E.analyse(real(d),d.combos);
@@ -438,6 +503,13 @@ function setVote(x,v,why){const k=cur.cmd.join("+");votes=votes.filter(y=>!(y.cm
 function voteDown(x){sheet(`<h2 style="margin-top:0">Pourquoi ce n'est pas une bonne idée ?</h2><p class="dim">${esc(x.old.n)} → ${esc(x.c.n)}</p>${Object.entries(WHY).map(([k,t])=>`<p><button class="wide" data-why="${k}">${t}</button></p>`).join("")}`);
  dlg.querySelectorAll("[data-why]").forEach(b=>b.onclick=()=>{setVote(x,-1,b.dataset.why);dlg.close();refresh();toast("Merci, cet échange ne sera plus proposé.",()=>{setVote(x,0);refresh()})})}
 const refresh=()=>tabView(++run,real(cur),ana(cur)).catch(fail);
+/* ---- plan de jeu ---- */
+function planDlg(){const p=ana(cur).prof,on=new Set(p.axes.map(x=>x[0])),all=[...Object.keys(E.AX),...Object.keys(E.THEMES).filter(k=>!["big","sac","grave"].includes(k))];
+ dlg.innerHTML=`<h2 style="margin-top:0;outline:0" tabindex="-1" autofocus>Que veut faire ton deck ?</h2><p class="dim">${p.custom?"Ton choix.":"Ce que j'ai compris de ton commandant et de tes cartes."} Corrige si besoin : les propositions suivront.</p><div class="row">${all.map(k=>`<button class="chip" data-ax="${k}" aria-pressed="${on.has(k)}">${esc(E.axLabel(k))}</button>`).join("")}</div><div class="foot" style="margin-top:22px"><button id="pa">Laisser deviner</button><button class="go" id="ps">Valider</button></div>`;
+ dlg.querySelectorAll("[data-ax]").forEach(b=>b.onclick=()=>{const k=b.dataset.ax;on.has(k)?on.delete(k):on.add(k);b.setAttribute("aria-pressed",on.has(k))});
+ const end=v=>{if(v)cur.plan=v;else delete cur.plan;save("lab99:decks",decks);dlg.close();plans={};cpool=null;render()};
+ $("#pa").onclick=()=>end(null);$("#ps").onclick=()=>on.size?end([...on]):toast("Garde au moins un objectif.");
+ if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 /* ---- choix des cartes à remplacer ---- */
 function pickDlg(){const r=real(cur),sel=new Set(cur.pick||[]),l=r.list.map(x=>x.c).filter(c=>!E.isBasic(c)).sort((a,b)=>a.n.localeCompare(b.n));
  dlg.innerHTML=`<h2 style="margin-top:0;outline:0" tabindex="-1" autofocus>Cartes à remplacer</h2><input id="pf" type="search" aria-label="Chercher une carte du deck" placeholder="Chercher dans le deck" autocomplete="off"><div class="picks">${l.map(c=>`<button data-pick="${esc(c.n)}" aria-pressed="${sel.has(c.n)}">${c.img?`<img loading="lazy" src="${esc(c.img)}" alt="">`:""}<span>${esc(c.n)}</span><small>${eur(c.eur)}</small></button>`).join("")}</div><div class="foot"><button id="pc">Tout le deck</button><button class="go" id="pk"></button></div>`;
@@ -446,11 +518,11 @@ function pickDlg(){const r=real(cur),sel=new Set(cur.pick||[]),l=r.list.map(x=>x
  $("#pf").oninput=e=>{const q=e.target.value.toLowerCase();dlg.querySelectorAll("[data-pick]").forEach(b=>b.hidden=!b.dataset.pick.toLowerCase().includes(q))};
  const end=l=>{cur.pick=l;save("lab99:decks",decks);dlg.close();refresh()};$("#pc").onclick=()=>end([]);$("#pk").onclick=()=>end([...sel]);
  if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
-let shown=[];
+let shown=[],limit=15;
 /* ---- écrans ---- */
 let view="decks",cur=null,tab="up",ownOnly=false,maxB=null,cpool=null,plans={},builds=null,run=0;
 const fail=e=>{busy("");console.error(e);main.insertAdjacentHTML("afterbegin",`<p class="err">${esc(e.message)}</p>`)};
-function go(v,d){view=v;cur=d||null;tab="up";maxB=null;cpool=null;plans={};scrollTo(0,0);render()}
+function go(v,d){view=v;cur=d||null;tab="up";maxB=null;cpool=null;plans={};limit=15;scrollTo(0,0);render()}
 async function render(){const me=++run;document.querySelectorAll("[data-nav]").forEach(b=>b.dataset.nav===view?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
  try{if(cur)await deckView(me);else if(view==="decks")await decksView(me);else if(view==="add")main.innerHTML=`<div class="in"><h1>Ajouter un deck</h1>${form()}</div>`;else if(view==="build")buildView();else collView()}catch(e){fail(e)}}
 async function decksView(me){
@@ -477,6 +549,7 @@ async function deckView(me){const d=cur;if(!$("#tab"))main.innerHTML=SK;await ca
  ${miss.length?`<p class="err">Cartes introuvables : ${esc(miss.join(", "))}</p>`:""}${a.size!==100?`<p class="err">Le deck compte ${a.size} cartes au lieu de 100.</p>`:""}${a.illegal.length?`<p class="err">${a.illegal.map(([c,w])=>esc(c.n)+" : "+w).join("<br>")}</p>`:""}
  <div class="stats"><button data-act="score"><b>${a.score}</b>Puissance</button><button data-act="why"><b>${a.b}${a.b===2?"<small> ou 1</small>":""}</b>${NAMES[a.b]}</button><button data-tab="cheap"><b class="e">${Math.round(total).toLocaleString("fr-FR")} €</b>Prix du deck</button></div>
  <button class="why" data-act="why"><span>${first}${a.two.length&&a.free<a.b?`. Sans elle : bracket ${a.free}`:""}</span><u>Détails</u></button>
+ <button class="why" data-act="plan"><span><b>Plan :</b> ${a.prof.axes.map(x=>esc(E.axLabel(x[0]))).join(", ")}</span><u>Modifier</u></button>
  <div class="tabs">${[["up","Plus fort"],["cheap","Moins cher"],["strat","Jouer"],["list","Liste"]].map(([k,t])=>`<button data-tab="${k}" aria-pressed="${k===tab}">${t}</button>`).join("")}</div><div id="tab"></div>`;
  await tabView(me,r,a)}
 async function tabView(me,r,a){const t=$("#tab"),d=cur;
@@ -487,12 +560,14 @@ async function tabView(me,r,a){const t=$("#tab"),d=cur;
   if(JSON.stringify(mine.map(c=>c.tg))!==before)return render()/* les étiquettes affinent aussi les scores */}
  const k=tab+maxB,fr=new Set(freeCards().map(x=>key(x.n))),vote=voteOf(d),src=ownOnly?cpool.filter(c=>fr.has(key(c.n))):cpool;
  const pick=(d.pick||[]).map(n=>r.list.find(x=>x.c.n===n)?.c).filter(Boolean);
- const row=x=>{const i=shown.push(x)-1,s=E.split(x.old,x.c,a.prof),df=(x.c.eur??0)-(x.old.eur??0),v=vote(x.old,x.c),im=c=>c.img?`<img loading="lazy" src="${esc(c.img)}" alt="">`:"<i></i>";return`<div class="swapbox${i<6?" in":""}"><button class="swap" data-swap="${i}"><span class="duo">${im(x.old)}${im(x.c)}</span><span><span class="old">${esc(x.old.n)} →</span><b class="new">${esc(x.c.n)}</b><span class="p"><b>${eur(x.c.eur)}</b>${x.c.eur!=null&&x.old.eur!=null?` (${df<0?"−":"+"}${eur(Math.abs(df))})`:""}${E.isLand(x.c)?"":` <span style="white-space:nowrap">Coût : ${x.old.cmc} → ${x.c.cmc}</span>`}</span>${tags(x.c,fr)}${chips(s)}</span></button><span class="votes"><button data-good="${i}" aria-pressed="${v>0}" aria-label="Bonne idée">${THUMB}</button><button data-bad="${i}" class="down" aria-label="Pas pertinent">${THUMB}</button></span></div>`};
+ const cn=d.cmd[0]?E.front(d.cmd[0]):"ton commandant",im=c=>c.img?`<img loading="lazy" src="${esc(c.img)}" alt="">`:"<i></i>";
+ const row=x=>{const i=shown.push(x)-1,df=(x.c.eur??0)-(x.old.eur??0),v=vote(x.old,x.c);return`<div class="swapbox"><button class="swap" data-swap="${i}">${im(x.c)}<span><span class="tag${x.tag==="Notre choix"?" own":""}">${x.tag}</span>${tags(x.c,fr)}<b class="new">${esc(x.c.n)}</b><span class="p"><b>${eur(x.c.eur)}</b>${x.c.eur!=null&&x.old.eur!=null?` (${df<0?"−":"+"}${eur(Math.abs(df))})`:""}${E.isLand(x.c)?"":` · Coût ${x.c.cmc}`}</span><span class="ex">${esc(E.explain(x.old,x.c,a.prof,cn))}</span></span></button><span class="votes"><button data-good="${i}" aria-pressed="${v>0}" aria-label="Bonne idée">${THUMB}</button><button data-bad="${i}" class="down" aria-label="Pas pertinent">${THUMB}</button></span></div>`};
+ const grp=(c,o,n,none)=>`<section class="grp${n<4?" in":""}"><div class="gh">${im(c)}<span><span class="dim small">À remplacer</span><b>${esc(c.n)}</b><span class="dim small">${eur(c.eur)}${E.isLand(c)?"":` · Coût ${c.cmc}`}</span></span></div>${o.length&&tab==="up"&&pick.length&&o[0].g<.07?`<p class="small">Cette carte sert déjà bien ton plan. Si tu veux quand même la changer :</p>`:""}${o.length?o.map(x=>row({old:c,...x})).join(""):`<p class="dim">${none}</p>`}</section>`;
  shown=[];let body,head;
- if(pick.length){head=`<p class="sum">${pick.length} carte${pick.length>1?"s":""} à remplacer</p>`;body=pick.map(c=>{const o=E.voted(c,E.options(c,src,r,a,tab,maxB),vote).slice(0,5);return`<h3>${esc(c.n)} <span class="dim small">${eur(c.eur)}</span></h3>${o.length?o.map(x=>row({old:c,...x})).join(""):`<p class="dim">${tab==="cheap"?"Pas d'équivalent moins cher correct.":"Rien de nettement plus fort dans le même rôle."} Essaie l'autre onglet${maxB<5?" ou un bracket plus haut":""}.</p>`}`}).join("")}
- else{const l=plans[k]??=E.plan(src,r,a,tab,maxB,vote),save_=l.reduce((s,x)=>s+x.old.eur-x.c.eur,0),none=tab==="cheap"&&!ownOnly?r.list.filter(x=>!E.isBasic(x.c)&&x.c.eur>=5&&!l.some(y=>y.old===x.c)).map(x=>x.c.n):[];
-  head=`<p class="sum">${l.length?tab==="cheap"?`Jusqu'à ${eur(save_)} d'économie`:`${l.length} amélioration${l.length>1?"s":""} possible${l.length>1?"s":""}`:"Rien d'assez proche avec ces réglages"}</p><p class="dim small">${l.length?tab==="cheap"?`${l.length} échange${l.length>1?"s":""}, les plus grosses économies d'abord`:"Les plus nettes d'abord. Touche un échange pour comparer.":"Essaie un bracket plus haut."}</p>`;
-  body=l.slice(0,60).map(row).join("")+(none.length?`<p class="dim">À garder, pas d'équivalent moins cher correct : ${none.map(esc).join(", ")}.</p>`:"")}
+ if(pick.length){head=`<p class="sum">${pick.length} carte${pick.length>1?"s":""} à remplacer</p>`;body=pick.map((c,n)=>grp(c,E.three(E.voted(c,E.options(c,src,r,a,tab,maxB,true),vote)),n,`${tab==="cheap"?"Pas d'équivalent moins cher correct.":"Rien d'aussi bon dans le même rôle."} Essaie l'autre onglet${maxB<5?" ou un bracket plus haut":""}.`)).join("")}
+ else{const l=plans[k]??=E.plan(src,r,a,tab,maxB,vote),save_=l.reduce((s,x)=>s+x.old.eur-x.opts[0].c.eur,0),none=tab==="cheap"&&!ownOnly?r.list.filter(x=>!E.isBasic(x.c)&&x.c.eur>=5&&!l.some(y=>y.old===x.c)).map(x=>x.c.n):[];
+  head=`<p class="sum">${l.length?tab==="cheap"?`Jusqu'à ${eur(save_)} d'économie`:`${l.length} carte${l.length>1?"s":""} à améliorer`:"Rien d'assez proche avec ces réglages"}</p><p class="dim small">${l.length?tab==="cheap"?"Les plus grosses économies d'abord.":"Les gains les plus nets pour ton plan d'abord.":"Essaie un bracket plus haut."}</p>`;
+  body=l.slice(0,limit).map((x,n)=>grp(x.old,x.opts,n)).join("")+(l.length>limit?`<button class="wide" data-act="more">Voir la suite (${l.length-limit})</button>`:"")+(none.length?`<p class="dim">À garder, pas d'équivalent moins cher correct : ${none.map(esc).join(", ")}.</p>`:"")}
  t.innerHTML=`<div class="filters"><button class="chip" data-act="pick" aria-pressed="${!!pick.length}">${pick.length?"Modifier mon choix":"Choisir les cartes"}</button>${pick.length?`<button class="chip" data-act="unpick">Tout le deck</button>`:""}<select id="mb" aria-label="Bracket à ne pas dépasser">${[2,3,4,5].map(b=>`<option value="${b}" ${b===maxB?"selected":""}>Bracket ${b} maximum</option>`).join("")}</select>${coll.length?`<button class="chip" data-act="own" aria-pressed="${ownOnly}">Dans ma collection</button>`:""}</div>${head}${body}`}
 const THUMB='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11v9H4v-9zM7 11l4-8c1.5 0 2.500 1 2.500 2.500V9H19a2 2 0 0 1 2 2.300l-1.200 7A2 2 0 0 1 17.800 20H7"/></svg>';
 const EXPL={"Vitesse":"Coût moyen des cartes et nombre d'accélérations.","Régularité":"Pioche, tuteurs et nombre de terrains : la capacité à jouer le même plan à chaque partie.","Interaction":"Réponses aux menaces adverses : gestion, contresorts, nettoyages, protections.","Qualité":"Popularité des cartes en Commander. Une carte de niche peut être sous-estimée.","Finition":"Moyens de conclure : combos, grosses menaces, effets qui terminent la partie."};
@@ -504,7 +579,7 @@ const chips=(s,n=2,m=2)=>s.loss.slice(0,n).map(x=>`<span class="t l">${esc(x)}</
 const tags=(c,fr)=>`${fr.has(key(c.n))?`<span class="tag own">Tu l'as</span>`:""}${c.gc?`<span class="tag warn">Game Changer</span>`:""}${c.neu?`<span class="tag">Nouveauté</span>`:""}`;
 function swapDlg(x,alt){const a=ana(cur),rc=real(cur),warn=[!x.c.legal&&"Cette carte n'est pas légale en Commander",!E.fits(x.c,a.id)&&"Cette carte est hors de l'identité de couleur du deck",[...rc.cmd,...rc.list.map(y=>y.c)].some(c=>c.oid===x.c.oid)&&!E.isBasic(x.c)&&"Cette carte est déjà dans le deck"].filter(Boolean),gap=E.value(x.c,a.prof)-E.value(x.old,a.prof),fr=new Set(freeCards().map(c=>key(c.n))),pic=c=>`<div>${c.img?`<img src="${esc(c.img)}" alt="${esc(c.n)}">`:esc(c.n)}<p><b>${esc(c.n)}</b><br>${E.isLand(c)?"":"Coût : "+c.cmc+" · "}${eur(c.eur)}</p>${tags(c,fr)}</div>`;
  alt??=E.voted(x.old,E.options(x.old,ownOnly?cpool.filter(c=>fr.has(key(c.n))):cpool,real(cur),a,tab,maxB),voteOf(cur)).slice(0,8);
- dlg.innerHTML=`<div class="pair">${pic(x.old)}${pic(x.c)}</div><p class="dim small">Rôle commun : ${esc(E.split(x.old,x.c,a.prof).role||"effet proche")}</p><p>${chips(E.split(x.old,x.c,a.prof),9,9)}</p>${warn.map(w=>`<p class="err">${w}</p>`).join("")}${warn.length?"":`<p><b>Avis du moteur :</b> ${gap>.07?"amélioration":gap<-.07?"moins bon sur le papier":"à peu près équivalent, choisis selon ton jeu"}.</p>`}<p class="row"><button class="go" id="ok"${warn.length?" hidden":""}>Remplacer dans le deck</button><button data-close>Fermer</button></p>${alt.length>1?`<h3>Autres options</h3><div class="row">${alt.filter(o=>o.c!==x.c).map((o,i)=>`<button data-alt="${alt.indexOf(o)}">${esc(o.c.n)} · ${eur(o.c.eur)}</button>`).join("")}</div>`:""}`;
+ dlg.innerHTML=`<div class="pair">${pic(x.old)}${pic(x.c)}</div><p>${esc(E.explain(x.old,x.c,a.prof,cur.cmd[0]?E.front(cur.cmd[0]):undefined))}</p><p>${chips(E.split(x.old,x.c,a.prof),9,9)}</p>${warn.map(w=>`<p class="err">${w}</p>`).join("")}${warn.length?"":`<p><b>Avis du moteur :</b> ${gap>.07?"amélioration":gap<-.07?"moins bon sur le papier":"à peu près équivalent, choisis selon ton jeu"}.</p>`}<p class="row"><button class="go" id="ok"${warn.length?" hidden":""}>Remplacer dans le deck</button><button data-close>Fermer</button></p>${alt.length>1?`<h3>Autres options</h3><div class="row">${alt.filter(o=>o.c!==x.c).map((o,i)=>`<button data-alt="${alt.indexOf(o)}">${esc(o.c.n)} · ${eur(o.c.eur)}</button>`).join("")}</div>`:""}`;
  if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
  dlg.querySelectorAll("[data-alt]").forEach(b=>b.onclick=()=>swapDlg({old:x.old,...alt[b.dataset.alt]},alt));
  $("#ok").onclick=()=>{const d=cur,before=structuredClone(d.list),i=d.list.findIndex(y=>key(y.n)===key(x.old.n));if(i<0)return;const q=d.list[i].q;d.list[i]={n:x.c.n,q};const pk=d.pick;d.pick=(pk||[]).filter(n=>n!==x.old.n);mem.set(key(x.c.n),{...x.c,pAt:Date.now()});dbPut([["c:"+key(x.c.n),mem.get(key(x.c.n))]]);d.combos=(d.combos||null)&&d.combos.filter(k=>!k.cards.includes(x.old.n));save("lab99:decks",decks);dlg.close();plans={};render();toast(`${x.c.n} remplace ${x.old.n}. Pense à le reporter dans Archidekt.`,()=>{d.list=before;d.pick=pk;save("lab99:decks",decks);plans={};render()})}}
@@ -534,7 +609,7 @@ document.addEventListener("click",async ev=>{const b=ev.target.closest("button")
  if(D.swap)return swapDlg(shown[D.swap]);
  if(D.bad)return voteDown(shown[D.bad]);if(D.good){const x=shown[D.good],on=b.getAttribute("aria-pressed")==="true";setVote(x,on?0:1);b.setAttribute("aria-pressed",!on);return toast(on?"Avis retiré.":"Merci, c'est noté.")}
  if(D.one){cur.pick=[D.one];save("lab99:decks",decks);tab="up";scrollTo(0,0);return render()}
- switch(D.act){case"pick":pickDlg();break;case"unpick":cur.pick=[];save("lab99:decks",decks);refresh();break;case"votes":if(!votes.length)return toast("Aucun avis pour l'instant.");copy("Avis Lab99\n"+votes.map(v=>`${v.v>0?"BON":"MAUVAIS"} | ${v.cmd} | ${v.old} → ${v.new} | ${v.mode==="cheap"?"moins cher":"plus fort"} | v${v.ver}${v.why?" | "+WHY[v.why]:""}`).join("\n"),"Avis copiés. Colle-les dans la conversation avec Claude.");break;case"add":go("add");break;case"score":scoreSheet(ana(cur));break;case"why":whySheet(ana(cur),cur);break;case"addlink":b.disabled=true;await addLink();b.disabled=false;break;case"adddeck":b.disabled=true;await addDeck();b.disabled=false;break;case"build":b.disabled=true;await doBuild();b.disabled=false;break;
+ switch(D.act){case"plan":planDlg();break;case"more":limit+=15;refresh();break;case"pick":pickDlg();break;case"unpick":cur.pick=[];save("lab99:decks",decks);refresh();break;case"votes":if(!votes.length)return toast("Aucun avis pour l'instant.");copy("Avis Lab99\n"+votes.map(v=>`${v.v>0?"BON":"MAUVAIS"} | ${v.cmd} | ${v.old} → ${v.new} | ${v.mode==="cheap"?"moins cher":"plus fort"} | v${v.ver}${v.why?" | "+WHY[v.why]:""}`).join("\n"),"Avis copiés. Colle-les dans la conversation avec Claude.");break;case"add":go("add");break;case"score":scoreSheet(ana(cur));break;case"why":whySheet(ana(cur),cur);break;case"addlink":b.disabled=true;await addLink();b.disabled=false;break;case"adddeck":b.disabled=true;await addDeck();b.disabled=false;break;case"build":b.disabled=true;await doBuild();b.disabled=false;break;
  case"setcmd":{const n=$("#cs").value.trim();if(!n)return;cur.cmd=[n];const i=cur.list.findIndex(x=>key(x.n)===key(n));if(i>=0)cur.list.splice(i,1);save("lab99:decks",decks);render();break}
  case"del":{const d=cur,i=decks.indexOf(d);decks.splice(i,1);save("lab99:decks",decks);builds=null;go("decks");toast("Deck supprimé.",()=>{decks.splice(i,0,d);save("lab99:decks",decks);render()});break}
  case"own":ownOnly=!ownOnly;plans={};tabView(++run,real(cur),ana(cur)).catch(fail);break;
