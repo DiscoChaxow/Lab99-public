@@ -2,51 +2,62 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#0c2730">
-<meta name="lab99-build" content="8">
+<meta name="lab99-build" content="9">
 <title>Lab99</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700&family=Grenze+Gotisch:wght@600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#0c2730;--panel:#143742;--line:#2b5360;--ink:#ecf5f4;--dim:#a5c3c6;--hot:#ff7a45;--mint:#8fe0cf}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
-main{max-width:760px;margin:auto;padding:16px}
-h1,h2{font-family:"Grenze Gotisch",Georgia,serif;font-weight:600;line-height:1.05;margin:0}
-h1{font-size:40px}h2{font-size:28px;margin:28px 0 10px}h3{font-size:18px;margin:18px 0 6px}
-p{margin:6px 0}.dim{color:var(--dim)}.small{font-size:15px}
+:root{color-scheme:dark;--bg:#0c2730;--deep:#081c23;--panel:#12333e;--line:#23495680;--ink:#f0f7f6;--dim:#a3bfc4;--hot:#ff8a5c;--mint:#7fe7cf}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+main{max-width:720px;margin:auto;padding:16px}
+h1{font-size:28px;font-weight:800;line-height:1.15;letter-spacing:-.02em;margin:0}h2{font-size:21px;font-weight:800;margin:28px 0 8px}h3{font-size:17px;font-weight:800;margin:20px 0 6px}
+p{margin:6px 0}.dim{color:var(--dim)}.small{font-size:14px}b{font-weight:800}
 button,select,input,textarea{font:inherit;color:inherit}
-button{min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 14px;cursor:pointer}
-button.go{background:var(--hot);color:#1d0b03;border-color:var(--hot);font-weight:700}
-button.link{background:none;border:0;padding:8px 0;color:var(--mint);text-decoration:underline}
+button{min-height:46px;border:0;background:var(--panel);border-radius:14px;padding:10px 16px;cursor:pointer;font-weight:600;transition:transform .12s,background .2s,color .2s}
+button:active{transform:scale(.98)}button:disabled{opacity:.5}
+button.go{background:var(--mint);color:#04231d;font-weight:800}button.wide{width:100%}
 :focus-visible{outline:3px solid var(--mint);outline-offset:2px}
-textarea,input,select{width:100%;background:#081c23;border:1px solid var(--line);border-radius:8px;padding:10px;min-height:44px;font-size:16px}
-textarea{min-height:150px}label{display:block;margin:12px 0 4px;font-weight:700}
+textarea,input,select{width:100%;background:var(--deep);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-height:48px;font-size:16px}
+textarea{min-height:140px}label{display:block;margin:14px 0 6px;font-weight:600}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-nav{position:fixed;inset:auto 0 0;background:#081c23;border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5}
-nav button{flex:1;max-width:240px;border:0;border-radius:0;background:none;min-height:60px;color:var(--dim);padding:4px}
-nav button[aria-current=page]{color:var(--hot);font-weight:700;box-shadow:inset 0 3px var(--hot)}
-.deck{display:grid;grid-template-columns:44px 84px 1fr;gap:12px;align-items:center;width:100%;text-align:left;padding:10px;margin:8px 0}
-.deck .n{font:600 34px "Grenze Gotisch",serif;text-align:center;color:var(--hot)}
-.deck img,.deck .noimg{width:84px;height:62px;object-fit:cover;border-radius:5px;background:#081c23}
-.hero{position:relative;margin:-16px -16px 14px}.hero img{width:100%;height:230px;object-fit:cover;object-position:50% 25%;display:block}
-.art{font-size:13px;color:var(--dim);padding:4px 16px}
-.big{display:flex;gap:28px;margin:12px 0}.big b{font:600 44px/1 "Grenze Gotisch",serif;display:block;color:var(--hot)}
-.bar{display:grid;grid-template-columns:110px 1fr 40px;gap:10px;align-items:center;margin:5px 0;font-size:16px}
-.bar i{display:block;height:10px;background:#081c23;border-radius:5px;overflow:hidden}.bar i::before{content:"";display:block;height:100%;width:var(--w);background:var(--mint)}
-.bar span:last-child{text-align:right}
-.tabs{display:flex;gap:6px;margin:18px 0 12px}.tabs button{flex:1;padding:8px 4px}.tabs [aria-pressed=true],.chip[aria-pressed=true]{background:var(--mint);color:#06231f;border-color:var(--mint);font-weight:700}
-.swap{display:grid;grid-template-columns:56px 1fr auto;gap:12px;width:100%;text-align:left;margin:8px 0;padding:10px;align-items:center}
-.swap img{width:56px;border-radius:4px}.swap .old{color:var(--dim);font-size:15px}.swap b{font-size:18px}.swap .p{text-align:right;white-space:nowrap}
-.tag{display:inline-block;font-size:14px;background:#081c23;border-radius:4px;padding:1px 7px;margin:3px 4px 0 0}.tag.own{background:var(--mint);color:#06231f}.tag.warn{background:var(--hot);color:#1d0b03}
-dialog{width:min(720px,100vw);max-width:100vw;max-height:94dvh;margin:auto auto 0;border:0;border-radius:16px 16px 0 0;background:var(--bg);color:var(--ink);padding:18px;overflow:auto}
-dialog::backdrop{background:#000a}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pair img{width:100%;border-radius:4.5%/3.5%}
-#busy{position:fixed;inset:0 0 auto;background:var(--hot);color:#1d0b03;padding:10px 16px;z-index:20;font-weight:700}
-#toast{position:fixed;left:16px;right:16px;bottom:78px;max-width:600px;margin:auto;background:var(--ink);color:#0c2730;border-radius:8px;padding:12px 16px;z-index:20}
-[hidden]{display:none!important}ul{padding-left:20px;margin:6px 0}li{margin:4px 0}
-.cards{columns:2;column-gap:20px;font-size:16px}@media(max-width:480px){.cards{columns:1}h1{font-size:34px}}
-.err{border-left:0;background:#5a2415;padding:10px 12px;border-radius:8px}
+.in{animation:in .22s ease-out}@keyframes in{from{opacity:0;transform:translateY(8px)}}
+nav{position:fixed;inset:auto 0 0;background:var(--deep);display:flex;justify-content:center;z-index:5;padding:6px 8px 8px}
+nav button{flex:1;max-width:200px;background:none;min-height:58px;color:var(--dim);padding:4px;font-size:13px;display:grid;justify-items:center;gap:2px}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+nav button[aria-current=page]{color:var(--mint)}
+.deck{display:grid;grid-template-columns:96px 1fr auto;gap:14px;align-items:center;width:100%;text-align:left;padding:8px 16px 8px 8px;margin:10px 0;border-radius:18px;font-weight:400}
+.deck img,.deck .noimg{width:96px;height:72px;object-fit:cover;border-radius:12px;background:var(--deep)}
+.deck b{font-size:17px;line-height:1.25;display:block}.deck .n{font-size:28px;font-weight:800;color:var(--mint);text-align:right;line-height:1}.deck .n small{display:block;font-size:13px;font-weight:400;color:var(--dim);margin-top:4px}
+.hero{margin:-16px -16px 14px}.hero img{width:100%;height:150px;object-fit:cover;object-position:50% 25%;display:block}
+.art{font-size:13px;color:var(--dim);padding:4px 16px 0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0 8px}
+.stats button{text-align:left;padding:10px 12px;font-weight:400;font-size:14px;color:var(--dim);line-height:1.3}.stats b{display:block;font-size:26px;line-height:1.15;color:var(--ink);white-space:nowrap}.stats b.e{font-size:20px;line-height:30px}
+.why{display:flex;width:100%;text-align:left;justify-content:space-between;gap:10px;align-items:center;font-weight:400;font-size:15px;background:none;padding:6px 2px;color:var(--dim)}.why u{color:var(--mint);text-decoration:none;font-weight:600;flex:none}
+.tabs{position:sticky;top:0;z-index:4;display:flex;gap:2px;margin:8px -16px 14px;padding:8px 12px;background:var(--bg)}
+.tabs button{flex:1;padding:8px 2px;font-size:15px;background:none;color:var(--dim);white-space:nowrap;border-radius:12px}.tabs [aria-pressed=true]{background:var(--ink);color:#0c2730}
+.chip{border-radius:99px;min-height:44px;padding:8px 16px;font-size:15px}.chip[aria-pressed=true]{background:var(--mint);color:#04231d}
+.filters{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 12px;padding:2px 16px;scrollbar-width:none}.filters>*{flex:none}.filters select{width:auto;border-radius:99px;min-height:44px;padding:8px 14px;background:var(--panel);border:0;font-size:15px;font-weight:600}
+.sum{font-size:20px;font-weight:800;line-height:1.3;margin:0 0 4px}
+.swap{display:grid;grid-template-columns:auto 1fr;gap:14px;width:100%;text-align:left;margin:10px 0;padding:12px;border-radius:18px;align-items:start;font-weight:400}
+.duo{position:relative;width:96px;height:96px}.duo img,.duo i{position:absolute;width:62px;aspect-ratio:5/7;object-fit:cover;border-radius:5px;background:var(--deep)}.duo :first-child{left:0;top:0;filter:saturate(.35) brightness(.65)}.duo :last-child{right:0;bottom:0;box-shadow:0 2px 10px #0009}
+.swap .old{color:var(--dim);font-size:14px;line-height:1.3;display:block}.swap .new{font-size:17px;line-height:1.25;display:block}.swap .p{display:block;font-size:14px;color:var(--dim);margin:3px 0 6px}.swap .p b{color:var(--ink)}
+.t{display:inline-flex;align-items:baseline;gap:6px;font-size:14px;line-height:1.35;margin:0 12px 3px 0}.t::before{font-weight:800}.t.g::before{content:"+";color:var(--mint)}.t.l::before{content:"−";color:var(--hot)}.t.l{color:#ffd2bf}
+.tag{display:inline-block;font-size:13px;font-weight:600;background:var(--deep);border-radius:99px;padding:2px 10px;margin:0 6px 4px 0}.tag.own{background:var(--mint);color:#04231d}.tag.warn{background:var(--hot);color:#2a0d00}
+.sk{height:120px;border-radius:18px;margin:10px 0;background:linear-gradient(100deg,var(--panel) 30%,#1b4350 50%,var(--panel) 70%) 0 0/300% 100%;animation:sk 1.3s linear infinite}@keyframes sk{from{background-position:120% 0}to{background-position:-20% 0}}
+.load{height:6px;border-radius:9px;background:var(--deep);overflow:hidden;margin:10px 0}.load i{display:block;height:100%;width:0;background:var(--mint);transition:width .4s}
+.bar{margin:14px 0}.bar div{display:flex;justify-content:space-between;font-weight:600}.bar i{display:block;height:8px;background:var(--panel);border-radius:9px;overflow:hidden;margin:5px 0}.bar i::before{content:"";display:block;height:100%;width:var(--w);background:var(--mint);border-radius:9px;animation:gr .5s ease-out}@keyframes gr{from{width:0}}
+.step{background:var(--panel);border-radius:18px;padding:14px 16px;margin:10px 0}.step summary{font-weight:800;font-size:17px;cursor:pointer;min-height:30px}.step p{margin:10px 0 0}
+dialog{width:min(720px,100vw);max-width:100vw;max-height:92dvh;margin:auto auto 0;border:0;border-radius:24px 24px 0 0;background:var(--bg);color:var(--ink);padding:22px 18px;overflow:auto}dialog[open]{animation:up .24s ease-out}@keyframes up{from{transform:translateY(40px);opacity:0}}
+dialog::backdrop{background:#000b}.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pair img{width:100%;border-radius:4.5%/3.5%}
+#busy{position:fixed;left:50%;transform:translateX(-50%);bottom:86px;width:max-content;max-width:calc(100vw - 32px);background:var(--ink);color:#0c2730;border-radius:99px;padding:10px 18px;z-index:20;font-weight:600;font-size:15px}
+#toast{position:fixed;left:16px;right:16px;bottom:86px;max-width:600px;margin:auto;background:var(--ink);color:#0c2730;border-radius:16px;padding:12px 16px;z-index:21}#toast button{color:#fff;margin-left:8px}
+[hidden]{display:none!important}ul{padding-left:20px;margin:6px 0}li{margin:5px 0}
+.cards{columns:2;column-gap:20px;font-size:15px}@media(max-width:480px){.cards{columns:1}}
+.err{background:#5a2415;padding:12px 14px;border-radius:14px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <div id="busy" role="status" hidden></div><main id="main"></main>
-<nav aria-label="Sections"><button data-nav="decks">Mes decks</button><button data-nav="build">À construire</button><button data-nav="coll">Collection</button></nav>
+<nav aria-label="Sections"><button data-nav="decks"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="11" height="15" rx="2"/><path d="M9 3h9a2 2 0 0 1 2 2v12"/></svg>Mes decks</button><button data-nav="build"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M8 15h8"/></svg>À construire</button><button data-nav="coll"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h18v11H3zM6 9V5h12v4M10 13h4"/></svg>Collection</button></nav>
 <dialog id="dlg"></dialog><div id="toast" role="status" hidden></div>
 <script>
 "use strict";
@@ -142,6 +153,7 @@ function analyse(deck,remote){
  if(two.length)up(4,`Combo à deux cartes : ${two.slice(0,3).map(k=>k.cards.join(" + ")).join(" ; ")}`);
  if(extra.length>1)up(4,`Plusieurs tours supplémentaires : ${extra.map(c=>c.n).join(", ")}`);
  if(mld.length)up(5,`Destruction ou blocage massif de terrains : ${mld.map(c=>c.n).join(", ")}`);
+ const free=mld.length||gc.length>6||fast.length>3?5:fast.length||gc.length>3||extra.length>1?4:gc.length?3:2;/* bracket sans la combo */
  if(!why.length)why.push("Aucun Game Changer, combo à deux cartes connu ni blocage de terrains détecté");
  const avg=nl?cm/nl:0,cl=x=>Math.max(0,Math.min(1,x));
  const s={
@@ -151,7 +163,7 @@ function analyse(deck,remote){
   "Qualité":cl((npw?pw/npw:0)/.55),
   "Finition":cl(.15+combos.length*.2+gc.length*.07+cnt.tutor*.03+(deck.list.filter(x=>isFinisher(x.c)).length)*.06)};
  const score=Math.round(100*(s["Vitesse"]*.24+s["Régularité"]*.22+s["Interaction"]*.17+s["Qualité"]*.22+s["Finition"]*.15));
- return{cnt,by,avg,size,gc,fast,extra,mld,combos,two,b,why,parts:s,score,illegal,id,prof:profile(deck)}}
+ return{cnt,by,avg,size,gc,fast,extra,mld,combos,two,free,b,why,parts:s,score,illegal,id,prof:profile(deck)}}
 const isFinisher=c=>{const o=info(c).o;return/you win the game|loses? the game|creatures you control (get|gain|have)[^.]*(\+[2-9x]|double strike|trample)|double (the number|its power|target)|additional combat|each opponent loses (x|that much|[3-9]|twice)|damage to each opponent equal/.test(o)||(/Creature/.test(c.t)&&c.cmc>=6&&+c.pow>=6)};
 
 /* Fonctions précises d'une carte : « pioche » seul ne suffit pas à dire que deux cartes se valent */
@@ -160,7 +172,7 @@ function feats(c){let f=fm.get(c);if(f)return f;f=new Set();const{o,r,main}=info
  if(r.has("ramp")){let k=0;const a=x=>{f.add("ramp:"+x);k++};
   if(/\{t\}[^.\n]*: add/.test(o))a(main==="Creature"?"dork":"rock");if(/search your library for [^.]*(land|forest|plains|island|swamp|mountain)/.test(o))a("land");if(/treasure token/.test(o))a("treasure");if(/enchanted land/.test(o))a("aura");
   if(/(spells?|abilities)[^.]*you cast cost[^.]*less/.test(o))a("reduce");if(/additional land/.test(o))a("extra");if(!k)a(/Instant|Sorcery/.test(main)?"ritual":"engine")}
- if(r.has("draw"))for(const l of lines)if(/draw|into your hand|you may (play|cast)/.test(l))f.add(/^[^:]*(whenever|at the beginning)/.test(l)||/^[^.]*:/.test(l)&&!/sacrifice (~|this)/.test(l)?"draw:repeat":"draw:once");
+ if(r.has("draw"))for(const l of lines)if(!/that player draws|each opponent draws|an opponent draws/.test(l)&&/draw|into your hand|you may (play|cast)/.test(l))f.add(/^[^:]*(whenever|at the beginning)/.test(l)||/^[^.]*:/.test(l)&&!/sacrifice (~|this)/.test(l)?"draw:repeat":"draw:once");
  if(r.has("removal")){const any=/(target|up to one target) (nonland )?permanent|any target/.test(o),cr=/target [^.]*creature|any target|sacrifices/.test(o),ae=/target [^.]*(artifact|enchantment)/.test(o);if(any)f.add("rem:any");if(any||cr)f.add("rem:creature");if(any||ae)f.add("rem:artench");if(!any&&!cr&&!ae)f.add("rem:other")}
  if(r.has("recur")){if(/graveyards?[^.]*(onto|to) the battlefield/.test(o))f.add("recur:board");if(/graveyard[^.]*to your hand/.test(o))f.add("recur:hand");if(![...f].some(x=>x.startsWith("recur")))f.add("recur:other")}
  for(const x of["wipe","counter","tutor","protect"])if(r.has(x))f.add(x);
@@ -170,18 +182,23 @@ const cover=(a,b)=>{const A=feats(a),B=feats(b);if(!A.size)return 1;let k=0;for(
 const BT=["Plains","Island","Swamp","Mountain","Forest"];
 const landUse=c=>new Set(info(c).o.split("\n").filter(l=>!/: add|\badd \{|enters tapped|search your library for|^\s*$/.test(l)||/channel|destroy|exile|draw/.test(l)).join(" ").replace(/when (~|this land) enters, (scry|surveil) \d/g," ").replace(/[^a-z ]/g," ").split(/\s+/).filter(w=>w.length>3&&!STOP.has(w)));
 const landTypes=c=>BT.filter(t=>front(c.t).includes(t));
+const condLand=c=>/could produce/.test(info(c).o);/* dépend des terrains des autres */
+/* Un terrain n'est « plus fort » que pour une raison vérifiable, jamais pour sa popularité */
+function landGain(a,b,id){const n=c=>fetches(c)?0:(c.pm||[]).filter(x=>id.includes(x)).length;return !condLand(b)&&!(info(b).tapped&&!info(a).tapped)&&(n(b)>n(a)||info(a).tapped&&!info(b).tapped&&n(b)>=n(a))&&landTypes(a).every(t=>landTypes(b).includes(t)||n(b)>n(a))}
 const fetches=c=>{const m=info(c).o.match(/search your library for ([^.]*?)cards?[ ,]/);if(!m||!/battlefield/.test(info(c).o)||/channel/.test(info(c).o))return null;const l=BT.filter(t=>m[1].includes(low(t)));return l.length?l:["basic"]};
 function landSimilar(a,b){let s;const fa=fetches(a),fb=fetches(b);
  if(!!fa!==!!fb)return 0;
  if(fa){if(fb[0]==="basic")s=fa[0]==="basic"?.95:.62;else{const k=fa.filter(t=>fb.includes(t)).length;s=k/fa.length*.8;if(fa[0]==="basic")s=.6}}
  else{const pa=new Set(a.pm),pb=new Set(b.pm);let k=0;for(const x of pa)if(pb.has(x))k++;if(pa.size&&k<pa.size)return .4*k/pa.size;s=.95;if(!pa.size)s=jac(info(a).tok,info(b).tok)}
  const ua=landUse(a),ub=landUse(b);if(ua.size>1&&jac(ua,ub)<.3)return s*.4;/* effet utile perdu : pas un équivalent */
- const lost=landTypes(a).filter(t=>!landTypes(b).includes(t)).length;return Math.max(0,s-.12*lost-(info(b).tapped&&!info(a).tapped?.12:0))}
+ const lost=landTypes(a).filter(t=>!landTypes(b).includes(t)).length;return Math.max(0,s-(condLand(b)&&!condLand(a)?.15:0)-.12*lost-(info(b).tapped&&!info(a).tapped?.12:0))}
 const jac=(a,b)=>{let i=0;for(const x of a)if(b.has(x))i++;return a.size+b.size?i/(a.size+b.size-i):0};
 function similar(a,b){const A=info(a),B=info(b);
  if(A.r.has("land")!==B.r.has("land"))return 0;
  if(A.r.has("land"))return landSimilar(a,b);
  const cov=cover(a,b);if(cov<.5)return 0;
+ if(feats(a).has("draw:repeat")&&!feats(b).has("draw:repeat"))return 0;/* un moteur de pioche ne se remplace pas par une pioche unique */
+ if(/(opponent|player)[^.]*gains? control of (~|this|it)/.test(B.o)&&!/gains? control of (~|this|it)/.test(A.o))return 0;/* les adversaires peuvent te le prendre */
  const drop=a.cmc-b.cmc;if(drop>(a.cmc>=6?3:2))return 0;/* 9 manas et 2 manas ne jouent pas le même rôle */
  let role;const shared=[...A.r].filter(x=>B.r.has(x));
  if(A.r.size){if(!shared.length)return 0;role=jac(A.r,B.r);
@@ -209,6 +226,7 @@ function reason(a,b,p){const A=info(a),B=info(b),r=[];const s=[...A.r].filter(x=
  if(isLand(a)&&/search your library/.test(A.o)&&/search your library/.test(B.o)){const bas=o=>/search your library for (a|up to \w+) basic/.test(o),tp=o=>/onto the battlefield tapped/.test(o);if(!bas(A.o)&&bas(B.o))r.push("ne cherche que des terrains de base");if(!tp(A.o)&&tp(B.o))r.push("terrain cherché engagé"+(/untap that land/.test(B.o)?" en début de partie":""))}
  if(isLand(a)&&isLand(b)){const lt=landTypes(a).filter(t=>!landTypes(b).includes(t));if(lt.length)r.push((lt.length>1?"perd les types ":"perd le type ")+lt.join(" et "));const u=landUse(a);if(u.size>1&&jac(u,landUse(b))<.3)r.push("perd son effet spécial");const x=fetches(a),y=fetches(b);if(x&&y&&y[0]!=="basic"){const z=x.filter(t=>t!=="basic"&&!y.includes(t));if(z.length)r.push("ne cherche plus "+z.join(" ni "))}}
  else if(/Creature/.test(front(a.t))&&!/Creature/.test(front(b.t)))r.push("perd une créature");
+ if(isLand(b)&&condLand(b)&&!condLand(a))r.push("perd en fiabilité : dépend des terrains adverses");
  if(A.tapped&&!B.tapped)r.push("n'arrive pas engagé");if(!A.tapped&&B.tapped)r.push("arrive engagé");
  if(B.r.has("ramp")&&a.cmc<=1&&b.cmc>=2)r.push("perd une accélération de tour 1");const anyC=o=>/mana of any (one )?color|any color in your/.test(o);if(A.r.has("ramp")&&B.r.has("ramp")&&anyC(A.o)&&!anyC(B.o))r.push("perd le mana de toutes les couleurs");if(/only to cast/.test(A.o)&&!/only to cast/.test(B.o)&&anyC(B.o))r.push("mana sans restriction");if(!/only to cast/.test(A.o)&&/only to cast/.test(B.o))r.push("mana à usage restreint");if(/can't be countered/.test(A.o)&&!/can't be countered/.test(B.o))r.push("perd la protection contre les contresorts");
  const th=p.themes.map(x=>x[0]).filter(k=>B.th.has(k)||k==="big"&&B.th.has("counters"));if(th.length)r.push("synergie "+th.map(k=>THEMES[k][0]).join(", "));
@@ -219,7 +237,7 @@ function options(card,pool,deck,an,mode,max){const p=an.prof,have=new Set([...de
  for(const c of pool){if(have.has(c.oid)||isBasic(c)||!fits(c,an.id)||!allowed(c,an,max,card))continue;
   if(mode==="cheap"&&(c.eur==null||c.eur>p0-.0099))continue;
   const s=similar(card,c);if(s<(mode==="cheap"?.5:.48))continue;
-  if(mode==="up"&&!isLand(c)&&c.cmc-card.cmc>1)continue;const g=value(c,p)-v0;
+  if(mode==="up"&&(isLand(c)?!landGain(card,c,an.id):c.cmc-card.cmc>1))continue;const g=value(c,p)-v0;
   if(mode==="up"){if(g<.07)continue;out.push({c,s,g,rank:s*.9+Math.min(g,.5)})}
   else{if(g<-.28)continue;out.push({c,s,g,rank:s+.8*Math.min(g,.15)+.12*(1-c.eur/p0)})}}
  return out.sort((a,b)=>b.rank-a.rank)}
@@ -229,6 +247,8 @@ function plan(pool,deck,an,mode,max){const rows=[];for(const{c}of deck.list){if(
  for(const r of rows){const x=r.o.find(y=>!used.has(y.c.oid));if(!x)continue;used.add(x.c.oid);res.push({old:r.c,...x})}
  return res.sort((a,b)=>mode==="cheap"?(b.old.eur-b.c.eur)-(a.old.eur-a.c.eur):b.rank-a.rank)}
 
+/* Même contenu que reason, séparé pour l'affichage */
+function split(a,b,p){const r=reason(a,b,p),role=r.find(x=>x.startsWith("même rôle"));return{role:role?role.replace("même rôle : ",""):"",loss:r.filter(x=>x!==role&&NEG.test(x)),gain:r.filter(x=>x!==role&&!NEG.test(x))}}
 /* Requêtes Scryfall : large par rôle, le tri fin se fait ici. */
 function queries(an){const id=an.id.length?"id<="+an.id.join("").toLowerCase():"id=c",base=`f:commander ${id} game:paper -border:gold`,q=[];
  const R={ramp:'-t:land (o:"add {" or o:"add one mana" or o:"treasure token" or (o:"search your library" o:land o:battlefield))',draw:'-t:land (o:"draw a card" or o:"draw two" or o:"draw three" or o:"draw cards" or o:"draw x")',removal:'-t:land (o:"destroy target" or o:"exile target" or o:"damage to any target" or o:"damage to target creature")',wipe:'-t:land (o:"destroy all" or o:"exile all" or o:"damage to each creature" or o:"creatures get -")',counter:'o:"counter target"',tutor:'-t:land o:"search your library for" o:card',protect:'-t:land (o:hexproof or o:indestructible or o:"phase out")',recur:'-t:land o:"graveyard to"',land:'t:land -t:basic'};
@@ -281,7 +301,7 @@ function strategy(deck,an){const nm=(a,n=4)=>[...new Map(a.map(c=>[c.oid,c])).va
  const weak=Object.entries(TARGET).filter(([r,t])=>an.cnt[r]<t*.8).map(([r,t])=>`${ROLE[r]} : ${an.cnt[r]} (repère : ${t})`);
  if(an.cnt.land>40)weak.push(`beaucoup de terrains : ${an.cnt.land}`);if(an.avg>3.6)weak.push(`courbe lourde : coût moyen ${an.avg.toFixed(1)}`);
  S.push(["Points faibles",weak.length?weak:["Rien sous les repères habituels d'un deck Commander."]]);return S}
-return{feats,value,profile,ROLE,THEMES,TARGET,RULES_DATE,info,power,synergy,analyse,similar,options,plan,queries,build,strategy,reason,isLand,isBasic,canLead,fits,front,hyper}})();
+return{split,landGain,feats,value,profile,ROLE,THEMES,TARGET,RULES_DATE,info,power,synergy,analyse,similar,options,plan,queries,build,strategy,reason,isLand,isBasic,canLead,fits,front,hyper}})();
 if(typeof module!=="undefined")module.exports=E;
 </script><script>
 "use strict";
@@ -290,6 +310,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&
 const eur=v=>v==null?"prix inconnu":v.toLocaleString("fr-FR",{style:"currency",currency:"EUR"});
 const DAY=864e5,key=n=>E.front(n).toLowerCase().trim();
 let toastT;function toast(t,undo){const e=$("#toast");e.textContent=t+" ";if(undo){const b=document.createElement("button");b.textContent="Annuler";b.style.color="#fff";b.onclick=()=>{undo();e.hidden=true};e.append(b)}e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,6000)}
+const progress=f=>{const e=$("#ld");if(e)e.style.width=Math.round(f*100)+"%";else busy(`Recherche de cartes ${Math.round(f*100)} %`)};
 const busy=t=>{$("#busy").hidden=!t;$("#busy").textContent=t||""};
 /* ---- stockage ---- */
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}};
@@ -324,7 +345,7 @@ async function cards(entries,label,wantPrice){
  busy("");return mem}
 async function pool(an){const qs=E.queries(an),m=new Map();const k0="q:"+new Date().toISOString().slice(0,10)+":";
  const cached=await dbGet(qs.map(q=>k0+q));
- for(let i=0;i<qs.length;i++){let l=pools.get(qs[i])||cached[i];if(!l){busy(`Recherche de candidats ${i+1} / ${qs.length}`);const r=await api("/cards/search?order=edhrec&q="+encodeURIComponent(qs[i]));l=r.data.map(slim);dbPut([[k0+qs[i],l]])}
+ for(let i=0;i<qs.length;i++){let l=pools.get(qs[i])||cached[i];if(!l){progress((i+1)/qs.length);const r=await api("/cards/search?order=edhrec&q="+encodeURIComponent(qs[i]));l=r.data.map(slim);dbPut([[k0+qs[i],l]])}
   pools.set(qs[i],l);for(const c of l){const o=m.get(c.oid);if(!o||(c.eur??1e9)<(o.eur??1e9))m.set(c.oid,c)}}
  busy("");return[...m.values()]}
 /* ---- app Android : relais natif (Archidekt, Commander Spellbook), retour et mise à jour ---- */
@@ -378,13 +399,14 @@ let view="decks",cur=null,tab="up",ownOnly=false,maxB=null,cpool=null,plans={},b
 const fail=e=>{busy("");console.error(e);main.insertAdjacentHTML("afterbegin",`<p class="err">${esc(e.message)}</p>`)};
 function go(v,d){view=v;cur=d||null;tab="up";maxB=null;cpool=null;plans={};scrollTo(0,0);render()}
 async function render(){const me=++run;document.querySelectorAll("[data-nav]").forEach(b=>b.dataset.nav===view?b.setAttribute("aria-current","page"):b.removeAttribute("aria-current"));
- try{if(cur)await deckView(me);else if(view==="decks")await decksView(me);else if(view==="build")buildView();else collView()}catch(e){fail(e)}}
+ try{if(cur)await deckView(me);else if(view==="decks")await decksView(me);else if(view==="add")main.innerHTML=`<div class="in"><h1>Ajouter un deck</h1>${form()}</div>`;else if(view==="build")buildView();else collView()}catch(e){fail(e)}}
 async function decksView(me){
- if(!decks.length){main.innerHTML=`<h1>Tes decks, analysés et classés</h1><p>Colle un deck Commander : tu obtiens son bracket, sa puissance, ses remplacements et la façon de le jouer.</p>${form()}`;return}
- main.innerHTML=`<h1>Classement</h1><p class="dim">Par puissance, sur 100</p><div id="l"><p>Chargement…</p></div><h2>Ajouter un deck</h2>${form()}`;
+ if(!decks.length){main.innerHTML=`<div class="in"><h1>Comprends et améliore tes decks</h1><p class="dim">Importe un deck Commander pour voir son bracket, sa puissance, ses remplacements et comment le jouer.</p>${form()}</div>`;return}
+ main.innerHTML=`<h1>Mes decks</h1><p class="dim">Du plus puissant au moins puissant</p><div id="l">${SK}</div><button class="go wide" data-act="add">Ajouter un deck</button>`;
  await cards(decks.flatMap(names),"Lecture des cartes",true);if(me!==run)return;
  const a=decks.map(d=>({d,a:ana(d)})).sort((x,y)=>y.a.score-x.a.score);
- $("#l").innerHTML=a.map(({d,a},i)=>{const c=real(d).cmd[0];return`<button class="deck" data-deck="${d.id}"><span class="n">${i+1}</span>${c?.art?`<img src="${esc(c.art)}" alt="">`:`<span class="noimg"></span>`}<span><b>${esc(d.name)}</b><br><span class="dim">Puissance ${a.score} · Bracket ${a.b}${a.b===2?" ou moins":""}</span></span></button>`}).join("")}
+ $("#l").innerHTML=a.map(({d,a})=>{const c=real(d).cmd[0];return`<button class="deck in" data-deck="${d.id}">${c?.art?`<img src="${esc(c.art)}" alt="">`:`<span class="noimg"></span>`}<span><b>${esc(d.name)}</b><span class="dim small">Bracket ${a.b}${a.b===2?" ou moins":""} · ${NAMES[a.b]}</span></span><span class="n">${a.score}<small>sur 100</small></span></button>`}).join("")}
+const SK='<div class="sk"></div><div class="sk"></div><div class="sk"></div>';
 const form=()=>`${NATIVE?`<label for="dl">Lien Archidekt</label><input id="dl" inputmode="url" autocomplete="off" placeholder="https://archidekt.com/decks/…"><p><button class="go" data-act="addlink">Importer depuis Archidekt</button></p><p class="dim">Ou colle la liste à la main :</p>`:""}<label for="dn">Nom du deck</label><input id="dn" autocomplete="off"><label for="dt">Liste</label><textarea id="dt" placeholder="1x Sol Ring (cmm) 396 [Ramp]"></textarea><p class="dim small">Dans Archidekt : ouvre le deck, puis Export, format texte, et copie le tout.</p><button class="go" data-act="adddeck">Analyser ce deck</button>`;
 async function addLink(){const l=$("#dl").value.trim();if(!l)return toast("Colle d'abord le lien de ton deck.");let p;try{p=await archidekt(l)}catch(e){return fail(e)}await saveDeck(p,p.name)}
 async function addDeck(){const p=parseDeck($("#dt").value);await saveDeck(p,$("#dn").value.trim())}
@@ -392,34 +414,40 @@ async function saveDeck(p,name){if(!p.list.length&&!p.cmd.length)return toast("A
  const d={id:Date.now().toString(36),name:name||p.cmd[0]||"Deck sans nom",cmd:p.cmd,list:p.list,link:p.link};
  try{await cards(names(d),"Lecture des cartes",true)}catch(e){return fail(e)}
  d.combos=await combos(d);decks.push(d);save("lab99:decks",decks);go("decks",d)}
-async function deckView(me){const d=cur;main.innerHTML="<p>Chargement…</p>";await cards(names(d),"Lecture des cartes",true);if(me!==run)return;
+async function deckView(me){const d=cur;if(!$("#tab"))main.innerHTML=SK;await cards(names(d),"Lecture des cartes",true);if(me!==run)return;
  const r=real(d),a=ana(d),c=r.cmd[0],miss=missing(d);
  if(!d.cmd.length){const l=r.list.map(x=>x.c).filter(E.canLead);main.innerHTML=`<h1>${esc(d.name)}</h1><p>Quel est le commandant ? Je ne l'ai pas trouvé dans la liste.</p>${l.length?`<label for="cs">Commandant</label><select id="cs">${l.map(x=>`<option>${esc(x.n)}</option>`).join("")}</select>`:`<label for="cs">Nom anglais du commandant</label><input id="cs">`}<p class="row"><button class="go" data-act="setcmd">Valider</button><button data-act="del">Supprimer ce deck</button></p>`;return}
  maxB??=a.b;
  const total=[...r.cmd.map(c=>({c,q:1})),...r.list].reduce((s,x)=>s+(E.isBasic(x.c)?0:(x.c.eur||0)*x.q),0);
- main.innerHTML=`${c?.art?`<div class="hero"><img src="${esc(c.art)}" alt="${esc(c.n)}"><div class="art">Illustration : ${esc(c.by)} · © Wizards of the Coast</div></div>`:""}<h1>${esc(d.name)}</h1><p class="dim">${esc(d.cmd.join(" et "))} · ${a.size} cartes · ${eur(total)}</p>
+ const first=a.two.length?"Combo à deux cartes":a.mld.length?"Blocage de terrains":a.fast.length?"Mana rapide permanent":a.gc.length?`${a.gc.length} Game Changer${a.gc.length>1?"s":""}`:a.extra.length>1?"Tours supplémentaires":"Aucune carte ne relève le bracket";
+ main.innerHTML=`${c?.art?`<div class="hero"><img src="${esc(c.art)}" alt="${esc(c.n)}"><div class="art">Illustration : ${esc(c.by)} · © Wizards of the Coast</div></div>`:""}<h1>${esc(d.name)}</h1><p class="dim">${esc(d.cmd.join(" et "))}</p>
  ${miss.length?`<p class="err">Cartes introuvables : ${esc(miss.join(", "))}</p>`:""}${a.size!==100?`<p class="err">Le deck compte ${a.size} cartes au lieu de 100.</p>`:""}${a.illegal.length?`<p class="err">${a.illegal.map(([c,w])=>esc(c.n)+" : "+w).join("<br>")}</p>`:""}
- <div class="big"><div><b>${a.score}</b>Puissance</div><div><b>${a.b}</b>Bracket ${a.b===2?"(ou 1)":""} · ${NAMES[a.b]}</div></div>
- ${Object.entries(a.parts).map(([k,v])=>`<div class="bar"><span>${k}</span><i style="--w:${Math.round(v*100)}%"></i><span>${Math.round(v*100)}</span></div>`).join("")}
- <h3>Pourquoi ce bracket</h3><ul>${a.why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul><p class="dim small">Règles du ${E.RULES_DATE}. C'est un minimum : l'intention de jeu compte aussi.${d.combos?"":" Attention : seules les combos à deux cartes les plus connues sont vérifiées pour l'instant. Si ton deck en contient une autre, il passe au bracket 4."}</p>
+ <div class="stats"><button data-act="score"><b>${a.score}</b>Puissance</button><button data-act="why"><b>${a.b}${a.b===2?"<small> ou 1</small>":""}</b>${NAMES[a.b]}</button><button data-tab="cheap"><b class="e">${Math.round(total).toLocaleString("fr-FR")} €</b>Prix du deck</button></div>
+ <button class="why" data-act="why"><span>${first}${a.two.length&&a.free<a.b?`. Sans elle : bracket ${a.free}`:""}</span><u>Détails</u></button>
  <div class="tabs">${[["up","Plus fort"],["cheap","Moins cher"],["strat","Jouer"],["list","Liste"]].map(([k,t])=>`<button data-tab="${k}" aria-pressed="${k===tab}">${t}</button>`).join("")}</div><div id="tab"></div>`;
  await tabView(me,r,a)}
 async function tabView(me,r,a){const t=$("#tab"),d=cur;
- if(tab==="strat"){t.innerHTML=E.strategy(r,a).map(([h,l])=>`<h3>${h}</h3><ul>${l.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`).join("")+`<p><button data-act="prompt">Copier une demande d'analyse pour Claude</button></p>`;return}
+ if(tab==="strat"){t.innerHTML=E.strategy(r,a).map(([h,l],i)=>`<details class="step in" ${i<2?"open":""}><summary>${h}</summary>${l.map(x=>`<p>${esc(x)}</p>`).join("")}</details>`).join("")+`<p><button class="wide" data-act="prompt">Copier une demande d'analyse pour Claude</button></p>`;return}
  if(tab==="list"){const g={};for(const x of r.list){const k=E.info(x.c).main;(g[k]??=[]).push(x)}const F={Creature:"Créatures",Instant:"Éphémères",Sorcery:"Rituels",Artifact:"Artefacts",Enchantment:"Enchantements",Planeswalker:"Planeswalkers",Battle:"Batailles",Land:"Terrains"};
   t.innerHTML=`<h3>Tester ton idée</h3><label for="ti">Carte à retirer</label><select id="ti">${r.list.filter(x=>!E.isBasic(x.c)).map(x=>x.c.n).sort().map(n=>`<option>${esc(n)}</option>`).join("")}</select><label for="tn">Carte à ajouter (nom anglais)</label><input id="tn" autocomplete="off"><p><button class="go" data-act="try">Comparer</button></p>`+Object.keys(F).filter(k=>g[k]).map(k=>`<h3>${F[k]} (${g[k].reduce((s,x)=>s+x.q,0)})</h3><div class="cards">${g[k].map(x=>`<div>${x.q} ${esc(x.c.n)}</div>`).join("")}</div>`).join("")+`<p class="row"><button data-act="copy">Copier la liste</button><button data-act="del">Supprimer ce deck</button></p>`;return}
- t.innerHTML=`<p>Recherche des meilleures cartes…</p>`;cpool??=await pool(a);if(me!==run)return;
+ if(!cpool){t.innerHTML=`<p class="sum">Je compare les cartes légales dans tes couleurs</p><div class="load"><i id="ld"></i></div>${SK}`;cpool=await pool(a)}if(me!==run)return;
  const k=tab+maxB,fr=new Set(freeCards().map(x=>key(x.n)));plans[k]??=E.plan(ownOnly?cpool.filter(c=>fr.has(key(c.n))):cpool,r,a,tab,maxB);const l=plans[k];
  const save_=l.reduce((s,x)=>s+x.old.eur-x.c.eur,0);
- t.innerHTML=`<label for="mb">Bracket à ne pas dépasser</label><select id="mb">${[2,3,4,5].filter(b=>b>=a.b).map(b=>`<option value="${b}" ${b===maxB?"selected":""}>${b} · ${NAMES[b]}</option>`).join("")}</select>
- ${coll.length?`<p><button class="chip" data-act="own" aria-pressed="${ownOnly}">Seulement ma collection libre</button></p>`:""}
- <p>${l.length?tab==="cheap"?`${l.length} remplacement${l.length>1?"s":""} moins cher${l.length>1?"s":""}, jusqu'à <b>${eur(save_)}</b> d'économie.`:`${l.length} amélioration${l.length>1?"s":""} possible${l.length>1?"s":""}, les plus nettes d'abord.`:"Aucun remplacement assez proche trouvé avec ces réglages."}</p>
- ${tab==="cheap"&&!ownOnly?(z=>z.length?`<p class="dim">Pas d'équivalent moins cher correct pour : ${z.map(esc).join(", ")}.</p>`:"")(r.list.filter(x=>!E.isBasic(x.c)&&x.c.eur>=5&&!l.some(y=>y.old===x.c)).map(x=>x.c.n)):""}
- ${l.slice(0,60).map((x,i)=>`<button class="swap" data-swap="${i}">${x.c.img?`<img loading="lazy" src="${esc(x.c.img)}" alt="">`:"<span></span>"}<span><span class="old">${esc(x.old.n)} →</span><br><b>${esc(x.c.n)}</b><br>${E.isLand(x.c)?"":`<span class="small dim">Coût : ${x.old.cmc} → ${x.c.cmc}</span><br>`}<span class="small">${esc(E.reason(x.old,x.c,a.prof).slice(0,4).join(" · "))}</span><br>${tags(x.c,fr)}</span><span class="p">${eur(x.c.eur)}<br><span class="dim small">au lieu de<br>${eur(x.old.eur)}</span></span></button>`).join("")}`}
+ const none=tab==="cheap"&&!ownOnly?r.list.filter(x=>!E.isBasic(x.c)&&x.c.eur>=5&&!l.some(y=>y.old===x.c)).map(x=>x.c.n):[];
+ t.innerHTML=`<div class="filters"><select id="mb" aria-label="Bracket à ne pas dépasser">${[2,3,4,5].map(b=>`<option value="${b}" ${b===maxB?"selected":""}>Bracket ${b} maximum</option>`).join("")}</select>${coll.length?`<button class="chip" data-act="own" aria-pressed="${ownOnly}">Dans ma collection</button>`:""}</div>
+ <p class="sum">${l.length?tab==="cheap"?`Jusqu'à ${eur(save_)} d'économie`:`${l.length} amélioration${l.length>1?"s":""} possible${l.length>1?"s":""}`:"Rien d'assez proche avec ces réglages"}</p><p class="dim small">${l.length?tab==="cheap"?`${l.length} échange${l.length>1?"s":""}, les plus grosses économies d'abord`:"Les plus nettes d'abord. Touche un échange pour comparer.":"Essaie un bracket plus haut."}</p>
+ ${l.slice(0,60).map((x,i)=>{const s=E.split(x.old,x.c,a.prof),d=(x.c.eur??0)-(x.old.eur??0),im=c=>c.img?`<img loading="lazy" src="${esc(c.img)}" alt="">`:"<i></i>";return`<button class="swap${i<6?" in":""}" data-swap="${i}"><span class="duo">${im(x.old)}${im(x.c)}</span><span><span class="old">${esc(x.old.n)} →</span><b class="new">${esc(x.c.n)}</b><span class="p"><b>${eur(x.c.eur)}</b>${x.c.eur!=null&&x.old.eur!=null?` (${d<0?"−":"+"}${eur(Math.abs(d))})`:""}${E.isLand(x.c)?"":` · Coût : ${x.old.cmc} → ${x.c.cmc}`}</span>${tags(x.c,fr)}${chips(s)}</span></button>`}).join("")}
+ ${none.length?`<p class="dim">À garder, pas d'équivalent moins cher correct : ${none.map(esc).join(", ")}.</p>`:""}`}
+const EXPL={"Vitesse":"Coût moyen des cartes et nombre d'accélérations.","Régularité":"Pioche, tuteurs et nombre de terrains : la capacité à jouer le même plan à chaque partie.","Interaction":"Réponses aux menaces adverses : gestion, contresorts, nettoyages, protections.","Qualité":"Popularité des cartes en Commander. Une carte de niche peut être sous-estimée.","Finition":"Moyens de conclure : combos, grosses menaces, effets qui terminent la partie."};
+const LVL={1:"Parties à thème, environ 9 tours. Aucun Game Changer, aucune combo à deux cartes.",2:"Environ 8 tours. Aucun Game Changer, aucune combo à deux cartes.",3:"Environ 7 tours. Jusqu'à 3 Game Changers, hors mana rapide. Aucune combo à deux cartes.",4:"Environ 5 tours. Jusqu'à 6 Game Changers, dont 3 de mana rapide. Combos à deux cartes autorisées.",5:"Aucune restriction."};
+const sheet=h=>{dlg.innerHTML=h+`<p><button class="wide" data-close>Fermer</button></p>`;if(!dlg.open)dlg.showModal();dlg.scrollTop=0};
+function scoreSheet(a){sheet(`<h2 style="margin-top:0">Puissance : ${a.score} sur 100</h2><p class="dim">Une estimation pour comparer vos decks entre eux.</p>${Object.entries(a.parts).map(([k,v])=>`<div class="bar"><div><span>${k}</span><span>${Math.round(v*100)}</span></div><i style="--w:${Math.round(v*100)}%"></i><span class="dim small">${EXPL[k]}</span></div>`).join("")}`)}
+function whySheet(a,d){sheet(`<h2 style="margin-top:0">Bracket ${a.b} · ${NAMES[a.b]}</h2><p>${LVL[a.b]}</p><h3>Ce qui compte dans ton deck</h3><ul>${a.why.map(w=>`<li>${esc(w)}</li>`).join("")}</ul>${a.two.length&&a.free<a.b?`<p>Retire une carte de ${a.two.length>1?"chaque":"la"} combo et le deck redescend au bracket ${a.free}. Si la combo est là par hasard, parles-en à la table avant la partie.</p>`:""}${a.combos.filter(k=>k.cards.length>2).length?`<h3>Combos à trois cartes ou plus</h3><ul>${a.combos.filter(k=>k.cards.length>2).slice(0,8).map(k=>`<li>${esc(k.cards.join(" + "))}</li>`).join("")}</ul>`:""}<p class="dim small">Règles du ${E.RULES_DATE}. C'est un minimum : l'intention de jeu compte aussi.${d.combos?" Combos : Commander Spellbook.":" Seules les combos à deux cartes les plus connues sont vérifiées ici. L'app Android les vérifie toutes."}</p>`)}
+const chips=(s,n=2,m=2)=>s.loss.slice(0,n).map(x=>`<span class="t l">${esc(x)}</span>`).join("")+s.gain.slice(0,m).map(x=>`<span class="t g">${esc(x)}</span>`).join("");
 const tags=(c,fr)=>`${fr.has(key(c.n))?`<span class="tag own">Tu l'as</span>`:""}${c.gc?`<span class="tag warn">Game Changer</span>`:""}${c.neu?`<span class="tag">Nouveauté</span>`:""}`;
 function swapDlg(x,alt){const a=ana(cur),rc=real(cur),warn=[!x.c.legal&&"Cette carte n'est pas légale en Commander",!E.fits(x.c,a.id)&&"Cette carte est hors de l'identité de couleur du deck",[...rc.cmd,...rc.list.map(y=>y.c)].some(c=>c.oid===x.c.oid)&&!E.isBasic(x.c)&&"Cette carte est déjà dans le deck"].filter(Boolean),gap=E.value(x.c,a.prof)-E.value(x.old,a.prof),fr=new Set(freeCards().map(c=>key(c.n))),pic=c=>`<div>${c.img?`<img src="${esc(c.img)}" alt="${esc(c.n)}">`:esc(c.n)}<p><b>${esc(c.n)}</b><br>${E.isLand(c)?"":"Coût : "+c.cmc+" · "}${eur(c.eur)}</p>${tags(c,fr)}</div>`;
  alt??=E.options(x.old,ownOnly?cpool.filter(c=>fr.has(key(c.n))):cpool,real(cur),a,tab,maxB).slice(0,8);
- dlg.innerHTML=`<div class="pair">${pic(x.old)}${pic(x.c)}</div><ul>${E.reason(x.old,x.c,a.prof).map(r=>`<li>${esc(r)}</li>`).join("")}</ul>${warn.map(w=>`<p class="err">${w}</p>`).join("")}${warn.length?"":`<p><b>Avis du moteur :</b> ${gap>.07?"amélioration":gap<-.07?"moins bon sur le papier":"à peu près équivalent, choisis selon ton jeu"}.</p>`}<p class="row"><button class="go" id="ok"${warn.length?" hidden":""}>Remplacer dans le deck</button><button data-close>Fermer</button></p>${alt.length>1?`<h3>Autres options</h3><div class="row">${alt.filter(o=>o.c!==x.c).map((o,i)=>`<button data-alt="${alt.indexOf(o)}">${esc(o.c.n)} · ${eur(o.c.eur)}</button>`).join("")}</div>`:""}`;
+ dlg.innerHTML=`<div class="pair">${pic(x.old)}${pic(x.c)}</div><p class="dim small">Rôle commun : ${esc(E.split(x.old,x.c,a.prof).role||"effet proche")}</p><p>${chips(E.split(x.old,x.c,a.prof),9,9)}</p>${warn.map(w=>`<p class="err">${w}</p>`).join("")}${warn.length?"":`<p><b>Avis du moteur :</b> ${gap>.07?"amélioration":gap<-.07?"moins bon sur le papier":"à peu près équivalent, choisis selon ton jeu"}.</p>`}<p class="row"><button class="go" id="ok"${warn.length?" hidden":""}>Remplacer dans le deck</button><button data-close>Fermer</button></p>${alt.length>1?`<h3>Autres options</h3><div class="row">${alt.filter(o=>o.c!==x.c).map((o,i)=>`<button data-alt="${alt.indexOf(o)}">${esc(o.c.n)} · ${eur(o.c.eur)}</button>`).join("")}</div>`:""}`;
  if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
  dlg.querySelectorAll("[data-alt]").forEach(b=>b.onclick=()=>swapDlg({old:x.old,...alt[b.dataset.alt]},alt));
  $("#ok").onclick=()=>{const d=cur,before=structuredClone(d.list),i=d.list.findIndex(y=>key(y.n)===key(x.old.n));if(i<0)return;const q=d.list[i].q;d.list[i]={n:x.c.n,q};mem.set(key(x.c.n),{...x.c,pAt:Date.now()});dbPut([["c:"+key(x.c.n),mem.get(key(x.c.n))]]);d.combos=(d.combos||null)&&d.combos.filter(k=>!k.cards.includes(x.old.n));save("lab99:decks",decks);dlg.close();plans={};render();toast(`${x.c.n} remplace ${x.old.n}. Pense à le reporter dans Archidekt.`,()=>{d.list=before;save("lab99:decks",decks);plans={};render()})}}
@@ -430,7 +458,7 @@ function collView(){const n=coll.reduce((s,x)=>s+x.q,0);main.innerHTML=`<h1>Coll
 function setColl(t){let l=[];try{l=parseColl(t)}catch{}if(!l.length)return toast("Aucune carte reconnue dans ce fichier.");coll=l;save("lab99:coll",coll);builds=null;collView();toast(`${l.length} cartes différentes importées.`)}
 function buildView(){if(!coll.length){main.innerHTML=`<h1>Decks à construire</h1><p>Il me faut d'abord ta collection pour savoir quelles cartes dorment.</p><button class="go" data-nav="coll">Importer ma collection</button>`;return}
  if(!builds){main.innerHTML=`<h1>Decks à construire</h1><p>Je cherche les meilleurs commandants parmi tes cartes inutilisées. La première fois, compte environ une minute pour 5 000 cartes.</p><button class="go" data-act="build">Chercher</button>`;return}
- main.innerHTML=`<h1>Decks à construire</h1>${builds.length?`<p class="dim">Avec tes cartes libres, du plus prêt au moins prêt</p>`:"<p>Aucun commandant libre dans ta collection.</p>"}${builds.map((b,i)=>`<button class="deck" data-build="${i}"><span class="n">${i+1}</span>${b.cmd.art?`<img src="${esc(b.cmd.art)}" alt="">`:`<span class="noimg"></span>`}<span><b>${esc(b.cmd.n)}</b><br><span class="dim">Faisabilité ${b.score} % · ${b.syn} cartes en synergie${b.missing?` · il manque ${b.missing} cartes`:""}</span></span></button>`).join("")}`}
+ main.innerHTML=`<h1>Decks à construire</h1>${builds.length?`<p class="dim">Avec tes cartes libres, du plus prêt au moins prêt</p>`:"<p>Aucun commandant libre dans ta collection.</p>"}${builds.map((b,i)=>`<button class="deck in" data-build="${i}">${b.cmd.art?`<img src="${esc(b.cmd.art)}" alt="">`:`<span class="noimg"></span>`}<span><b>${esc(b.cmd.n)}</b><span class="dim small">${b.syn} cartes en synergie${b.missing?`, il en manque ${b.missing}`:""}</span></span><span class="n">${b.score}%<small>faisable</small></span></button>`).join("")}`}
 async function doBuild(){try{const f=freeCards();await cards(f,"Lecture de ta collection",false);busy("Comparaison des commandants…");await new Promise(r=>setTimeout(r,30));
  const free=f.map(x=>({c:mem.get(key(x.n)),q:x.q})).filter(x=>x.c);let r=free.filter(x=>E.canLead(x.c)).map(x=>E.build(x.c,free)).sort((a,b)=>b.score-a.score);
  const seen={};builds=r.filter(b=>{const k=b.cmd.ci.join("")+(b.prof.themes[0]?.[0]||"")+(b.prof.tribe||"");return(seen[k]=(seen[k]||0)+1)<=2}).slice(0,15);busy("");buildView()}catch(e){fail(e)}}
@@ -441,11 +469,12 @@ function buildDlg(b){const have=new Set(b.buy.map(c=>c.oid)),th=[b.prof.tribe,..
  $("#bs").onclick=async()=>{const d={id:Date.now().toString(36),name:b.cmd.n,cmd:[b.cmd.n],list:[...b.list.map(c=>({n:c.n,q:1})),...Object.entries(b.basics).filter(x=>x[1]).map(([n,q])=>({n,q}))]};dlg.close();for(const c of b.list)if(!mem.has(key(c.n)))mem.set(key(c.n),c);decks.push(d);save("lab99:decks",decks);builds=null;go("decks",d)};
  const bc=$("#bc");if(bc)bc.onclick=async()=>{dlg.close();try{const an={id:b.cmd.ci,prof:b.prof},p=await pool(an),free=freeCards().map(x=>({c:mem.get(key(x.n)),q:x.q})).filter(x=>x.c);const min=new Set(b.list.filter(c=>E.synergy(c,b.prof)>.3||E.power(c)>.35||E.isLand(c)).map(c=>c.oid));const z=E.build(b.cmd,free.filter(x=>min.has(x.c.oid)),p);buildDlg(z)}catch(e){fail(e)}}}
 const prompt_=d=>{const a=ana(d);return`Tu es expert de Magic: The Gathering, format Commander. Analyse ce deck en français : plan de jeu, main de départ, tours clés, interactions importantes, erreurs à éviter, puis 10 remplacements justifiés sans dépasser le bracket ${a.b}. Vérifie le texte des cartes sur Scryfall avant de l'affirmer.\nDonnées calculées : puissance ${a.score}/100, bracket minimum ${a.b}, coût moyen ${a.avg.toFixed(2)}, ${a.cnt.ramp} accélérations, ${a.cnt.draw} pioches, ${a.cnt.removal} gestions.\n\n${text(d)}`};
+dlg.addEventListener("click",e=>{if(e.target===dlg)dlg.close()});
 document.addEventListener("click",async ev=>{const b=ev.target.closest("button");if(!b)return;const D=b.dataset;
  if("close"in D)return dlg.close();if(D.nav)return go(D.nav);if(D.deck)return go("decks",decks.find(d=>d.id===D.deck));if(D.build)return buildDlg(builds[D.build]);
- if(D.tab){tab=D.tab;document.querySelectorAll("[data-tab]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.tab===tab));return tabView(++run,real(cur),ana(cur)).catch(fail)}
+ if(D.tab){tab=D.tab;document.querySelectorAll("[data-tab]").forEach(x=>{if(x.parentNode.className==="tabs")x.setAttribute("aria-pressed",x.dataset.tab===tab)});const tb=$(".tabs");if(tb&&tb.getBoundingClientRect().top<=0)scrollTo(0,tb.nextElementSibling.offsetTop-70);return tabView(++run,real(cur),ana(cur)).catch(fail)}
  if(D.swap)return swapDlg(plans[tab+maxB][D.swap]);
- switch(D.act){case"addlink":b.disabled=true;await addLink();b.disabled=false;break;case"adddeck":b.disabled=true;await addDeck();b.disabled=false;break;case"build":b.disabled=true;await doBuild();b.disabled=false;break;
+ switch(D.act){case"add":go("add");break;case"score":scoreSheet(ana(cur));break;case"why":whySheet(ana(cur),cur);break;case"addlink":b.disabled=true;await addLink();b.disabled=false;break;case"adddeck":b.disabled=true;await addDeck();b.disabled=false;break;case"build":b.disabled=true;await doBuild();b.disabled=false;break;
  case"setcmd":{const n=$("#cs").value.trim();if(!n)return;cur.cmd=[n];const i=cur.list.findIndex(x=>key(x.n)===key(n));if(i>=0)cur.list.splice(i,1);save("lab99:decks",decks);render();break}
  case"del":{const d=cur,i=decks.indexOf(d);decks.splice(i,1);save("lab99:decks",decks);builds=null;go("decks");toast("Deck supprimé.",()=>{decks.splice(i,0,d);save("lab99:decks",decks);render()});break}
  case"own":ownOnly=!ownOnly;plans={};tabView(++run,real(cur),ana(cur)).catch(fail);break;
