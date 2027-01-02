@@ -1,0 +1,23 @@
+name: Etiquettes
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "23 4 * * 1"
+permissions: { contents: write, pages: write }
+jobs:
+  etiquettes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - run: mkdir -p /tmp/d && node outils/cartes.js /tmp/d && node outils/etiquettes.js /tmp/d && node outils/compact.js /tmp/d etiquettes.bin
+      - name: Publier si le fichier a changé
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          git add etiquettes.bin
+          git diff --cached --quiet && exit 0
+          git -c user.name=Lab99 -c user.email=noreply@github.com commit -qm "Étiquettes de la semaine"
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || true

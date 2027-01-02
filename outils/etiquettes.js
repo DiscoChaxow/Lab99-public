@@ -1,0 +1,7 @@
+// Toutes les étiquettes Scryfall par carte (parents compris) : aide à comprendre une carte que personne ne joue encore.
+const fs=require("fs"),path=require("path"),OUT=process.argv[2],H={"User-Agent":"Lab99/0.22 (projet de fan non commercial; https://github.com/DiscoChaxow/Lab99-public)",Accept:"application/json"};
+(async()=>{const b=await(await fetch("https://api.scryfall.com/bulk-data",{headers:H})).json(),r=await fetch(b.data.find(x=>x.type==="oracle_tags").jsonl_download_uri,{headers:H});
+ const tags=require("zlib").gunzipSync(Buffer.from(await r.arrayBuffer())).toString("utf8").split("\n").filter(Boolean).map(JSON.parse),byId=new Map(tags.map(t=>[t.id,t]));
+ const up=(t,s=new Set())=>{if(t&&!s.has(t.id)){s.add(t.id);for(const p of t.parent_ids||[])up(byId.get(p),s)}return s},ok=new Set(JSON.parse(fs.readFileSync(path.join(OUT,"cartes.json"))).map(c=>c.oid)),idx=new Map(),names=[],cards={};
+ for(const t of tags)for(const id of up(t)){if(!idx.has(id)){idx.set(id,names.length);names.push(byId.get(id).slug)}for(const x of t.taggings||[])if(ok.has(x.oracle_id))(cards[x.oracle_id]??=new Set()).add(idx.get(id))}
+ fs.writeFileSync(path.join(OUT,"etiquettes.json"),JSON.stringify({names,cards:Object.fromEntries(Object.entries(cards).map(([k,v])=>[k,[...v]]))}));console.log(names.length+" étiquettes, "+Object.keys(cards).length+" cartes")})().catch(e=>{console.error(e);process.exit(1)});
