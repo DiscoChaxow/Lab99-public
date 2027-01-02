@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#619dc6">
-<meta name="lab99-build" content="21">
+<meta name="lab99-build" content="">
 <title>Lab99</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
@@ -198,7 +198,7 @@ const quick=c=>{const{o,r,main}=info(c);if(!r.has("ramp"))return false;if(/Insta
   if(pre&&/\{t\}|sacrifice ~|\{\d\}/.test(pre))return gives.test(post)&&!/sacrifice (?!~)|discard|exile|remove|tap an/.test(pre)&&(!/\{[\dwubrg]\}/.test(pre)||/add \{.\}\{.\}/.test(post));
   return/^when ~ enters/.test(l)&&gives.test(l)||/enchanted (land|forest)|additional land|cost[^.]*less/.test(l)||/whenever you tap/.test(l)})};
 /* Un sort qui donne du mana une seule fois ne remplace pas une source permanente */
-const oneShot=c=>{const{o,r,main}=info(c);return r.has("ramp")&&/Instant|Sorcery/.test(main)&&!/search your library|additional land|onto the battlefield/.test(o)};
+const oneShot=c=>{const{o,r,main}=info(c);if(r.has("ramp")&&!/Instant|Sorcery/.test(main)){const m=o.split("\n").filter(l=>/\badd\b|treasure|search your library|cost[^.]*less/.test(l));return m.length>0&&m.every(l=>/^[^:]*sacrifice ~[^:]*:[^:]*\badd\b/.test(l))}/* Lotus Petal */return r.has("ramp")&&/Instant|Sorcery/.test(main)&&!/search your library|additional land|onto the battlefield/.test(o)};
 /* Inconvénients écrits sur la carte */
 const DRAW=[["donne des jetons à un adversaire",/(target|an|each|that) opponent creates?/],["te fait défausser à chaque tour",/at the beginning of your upkeep, (you )?discard/],["te demande un sacrifice à chaque tour",/at the beginning of your upkeep, (you )?sacrifice|cumulative upkeep/],["te coûte de la vie à chaque tour",/at the beginning of your upkeep, (you )?(lose|pay) [^.]*life/],["ne se dégage pas normalement",/~ doesn't untap during your untap step/]];
 /* Carte réservée à des types de créatures que le deck n'a presque pas */
@@ -320,7 +320,7 @@ function feats(c){let f=fm.get(c);if(f)return f;f=new Set();const{o,r,main}=info
   if(/(spells?|abilities)[^.]*you cast cost[^.]*less/.test(o))a("reduce");if(/additional land/.test(o))a("extra");if(!k)a(/Instant|Sorcery/.test(main)?"ritual":"engine")}
  if(r.has("draw"))for(const l of lines)if(!/that player draws|each opponent draws|an opponent draws/.test(l)&&/draw|into your hand|you may (play|cast)/.test(l))f.add(/^[^:]*(whenever|at the beginning)/.test(l)||/^[^.]*:/.test(l)&&!/sacrifice (~|this)/.test(l)?"draw:repeat":"draw:once");
  if(r.has("removal")){const any=/(target|up to one target) (nonland )?permanent|any target/.test(o),cr=/target [^.]*creature|any target|sacrifices/.test(o),ae=/target [^.]*(artifact|enchantment)/.test(o);if(any)f.add("rem:any");if(any||cr)f.add("rem:creature");if(any||ae)f.add("rem:artench");if(!any&&!cr&&!ae)f.add("rem:other")}
- const selfBack=/return (~|this card|it)\b[^.]*battlefield/.test(o)&&!/(return|put) (?!~|this card|it\b)[^.]*graveyards?[^.]*battlefield/.test(o),onlyLand=selfBack||/land cards? [^.]*graveyard/.test(o)&&!/(creature|permanent)[^.]*graveyard/.test(o);
+ const selfBack=/return (~|this card|it)\b[^.]*battlefield/.test(o)&&!/(return|put) (?!~|this card|it\b)[^.]*graveyards?[^.]*battlefield/.test(o),onlyLand=selfBack||/(artifact|enchantment|equipment|aura) cards?[^.]*graveyard[^.]*battlefield/.test(o)&&!/(creature|permanent|nonland)[^.]*graveyard/.test(o)||/land cards? [^.]*graveyard/.test(o)&&!/(creature|permanent)[^.]*graveyard/.test(o);
  if(r.has("recur")){if(/graveyards?[^.]*(onto|to) the battlefield/.test(o)&&!onlyLand)f.add("recur:board");if(/graveyard[^.]*to your hand/.test(o))f.add("recur:hand");if(![...f].some(x=>x.startsWith("recur")))f.add("recur:other")}
  for(const x of["wipe","counter","tutor","protect"])if(r.has(x))f.add(x);
  if(g["mana-dork"]){f.delete("ramp:rock");f.add("ramp:dork")}else if(g["mana-rock"])f.add("ramp:rock");
@@ -357,6 +357,11 @@ function similar(a,b,p){const A=info(a),B=info(b);
  if(oneShot(b)&&A.r.has("ramp")&&!oneShot(a)&&shareOnlyRamp(A,B))return 0;/* un rituel ne remplace pas une source permanente */
  const spellB=/Instant|Sorcery/.test(B.main),spellA=/Instant|Sorcery/.test(A.main);if(spellB&&!spellA&&A.r.has("protect")&&[...A.r].filter(x=>B.r.has(x)).every(x=>x==="protect"))return 0;/* protéger une fois n'est pas protéger toujours */
  if(!spellA&&A.r.has("ramp")&&B.r.has("ramp")&&manaOf(a)>manaOf(b)&&real(a)<=real(b)+1&&!A.r.has("draw"))return 0;/* Sol Ring donne deux manas */
+ if(shareOnlyRamp(A,B)&&quick(a)&&!quick(b)&&!spellA&&!oneShot(a))return 0;/* du mana sous condition ne remplace pas une source sûre */
+ if(feats(a).has("topdeck")&&!feats(b).has("topdeck"))return 0;
+ const veil=/equipped creature[^.]*(shroud|hexproof)/;if(veil.test(A.o)&&!/(equipped creature|enchanted creature|creatures you control|permanents you control)[^.]*(shroud|hexproof|ward)/.test(B.o))return 0;/* des bottes contre d'autres bottes */
+ if(spellB&&!spellA&&A.o.split("\n").some(l=>/(^[^.]*:|whenever|at the beginning)[^\n]*graveyard[^.]*battlefield/.test(l))&&feats(a).has("recur:board"))return 0;/* réanimer à chaque tour n'est pas réanimer une fois */
+ if(!A.r.size){const x=Object.keys(graph(a).need),y=graph(b).need;if(x.length&&!x.some(e=>y[e]))return 0}/* même déclencheur, sinon ce n'est pas un équivalent */
  const drop=real(a)-real(b);if(drop>(a.cmc>=6?3:2))return 0;/* 9 manas et 2 manas ne jouent pas le même rôle */
  let role;const shared=[...A.r].filter(x=>B.r.has(x));
  if(A.r.size){if(!shared.length)return 0;role=jac(A.r,B.r);
@@ -416,7 +421,7 @@ function three(o){if(!o.length)return[];const r=[{...o[0],tag:"Notre choix"}],re
  take((a,b)=>(a.c.eur??99)-(b.c.eur??99),"Petit budget",y=>y.c.eur!=null&&y.c.eur<(r[0].c.eur??99)*.6);
  while(r.length<3){const n=r.length;take((a,b)=>b.rank-a.rank,"Alternative",()=>true);if(r.length===n)break}return r}
 function plan(pool,deck,an,mode,max,vote=()=>0){const rows=[],used={};
- for(const{c}of deck.list){if(isBasic(c))continue;const all=voted(c,options(c,pool,deck,an,mode,max,true),vote),top=all.filter(x=>mode==="cheap"||x.g>=.07||vote(c,x.c)>0);if(top.length)rows.push({c,all,top})}
+ for(const{c}of deck.list){if(isBasic(c)||mode==="up"&&pillar(c,an.prof))continue;const all=voted(c,options(c,pool,deck,an,mode,max,true),vote),top=all.filter(x=>mode==="cheap"||x.g>=.07||vote(c,x.c)>0);if(top.length)rows.push({c,all,top})}
  rows.sort((a,b)=>mode==="cheap"?b.c.eur-a.c.eur:b.top[0].g-a.top[0].g);const res=[];
  for(const r of rows){const free=y=>(used[y.c.oid]||0)<2,f=r.top.find(free);if(!f)continue;const opts=three([f,...r.all.filter(y=>y!==f&&free(y))]);for(const o of opts)used[o.c.oid]=(used[o.c.oid]||0)+1;res.push({old:r.c,opts})}
  return mode==="cheap"?res.sort((a,b)=>(b.old.eur-b.opts[0].c.eur)-(a.old.eur-a.opts[0].c.eur)):res}
@@ -448,7 +453,10 @@ const gapOf=n=>n.status==="short"?(n.target-n.have)/n.target*(PRIO[n.k]??(n.k.en
 const shorts=N=>N.filter(n=>n.status==="short").sort((a,b)=>gapOf(b)-gapOf(a));
 /* Cartes à sortir en premier : en trop dans leur rôle, ou hors du plan */
 /* Cartes qui multiplient le plan : rares, jamais proposées au retrait */
-const pillar=(c,p)=>{const f=feats(c),ax=new Map(p.axes||[]),o=info(c).o;return f.has("dmgmult")&&ax.has("drain")||f.has("trigmult")||ax.has("spells")&&/spells you cast cost \{\d\} less|spells? you cast[^.]*costs? \{\d\} less/.test(o)};
+const pillar=(c,p)=>{const f=feats(c),ax=new Map(p.axes||[]),{o,r,main}=info(c),perm=!/Instant|Sorcery/.test(main)&&!isLand(c);
+ if(perm&&r.has("ramp")&&!oneShot(c)&&(/\{t\}: add \{c\}\{c\}/.test(o)&&real(c)<=1/* Sol Ring */||main!=="Creature"&&f.has("draw:repeat")/* mana et cartes à chaque tour */))return true;
+ if(perm&&ax.has("spells")&&/whenever you cast[^.]*(instant|sorcery|noncreature)[^\n]*(\badd \{|treasure)/.test(o))return true;/* chaque sort rend du mana */
+ return f.has("dmgmult")&&ax.has("drain")||f.has("trigmult")||ax.has("spells")&&/spells you cast cost \{\d\} less|spells? you cast[^.]*costs? \{\d\} less/.test(o)};
 function cuts(deck,an,N,max=8){const p=an.prof,over=N.filter(n=>n.status==="over"&&n.k!=="land"),combo=new Set(an.combos.flatMap(k=>k.cards)),out=[];
  for(const{c}of deck.list){if(isLand(c)||combo.has(c.n)||combo.has(front(c.n))||pillar(c,p))continue;const mine=N.filter(n=>n.k!=="land"&&n.f(c)>=.5);if(mine.some(n=>n.status==="short"||n.status==="ok"&&n.have-1<n.target*.78))continue;/* la retirer créerait un manque */const o=mine.find(n=>n.status==="over"),off=!mine.length&&coreFit(c,p)<.3;if(!o&&!off)continue;
   out.push({c,w:worth(c,p)+(mine.some(n=>n.status==="ok")?.2:0),why:o?`${o.label} : tu en as ${o.have} pour un repère de ${o.target}. C'est une des moins utiles à ton plan.`:"Elle sert peu ton plan et ne remplit aucun rôle qui te manque."})}
@@ -574,7 +582,7 @@ function strategy(deck,an){const nm=(a,n=4)=>[...new Map(a.map(c=>[c.oid,c])).va
  const weak=Object.entries(TARGET).filter(([r,t])=>an.cnt[r]<t*.8).map(([r,t])=>`${ROLE[r]} : ${an.cnt[r]} (repère : ${t})`);
  if(an.cnt.land>40)weak.push(`beaucoup de terrains : ${an.cnt.land}`);if(an.avg>3.6)weak.push(`courbe lourde : coût moyen ${an.avg.toFixed(1)}`);
  S.push(["Points faibles",weak.length?weak:["Rien sous les repères habituels d'un deck Commander."]]);return S}
-return{offTribe,quick,oneShot,varCost,real,costText,needs,shorts,cuts,fill,selfCheap,identity,category,coreFit,EV,graph,wiring,linksOf,wireFit,wireText,AX,axLabel,planFit,late,contrib,explain,three,applyTags,voted,split,landGain,feats,value,profile,ROLE,THEMES,TARGET,RULES_DATE,info,power,synergy,analyse,similar,options,plan,queries,build,strategy,reason,isLand,isBasic,canLead,fits,front,hyper}})();
+return{pillar,offTribe,quick,oneShot,varCost,real,costText,needs,shorts,cuts,fill,selfCheap,identity,category,coreFit,EV,graph,wiring,linksOf,wireFit,wireText,AX,axLabel,planFit,late,contrib,explain,three,applyTags,voted,split,landGain,feats,value,profile,ROLE,THEMES,TARGET,RULES_DATE,info,power,synergy,analyse,similar,options,plan,queries,build,strategy,reason,isLand,isBasic,canLead,fits,front,hyper}})();
 if(typeof module!=="undefined")module.exports=E;
 </script><script>
 "use strict";
@@ -727,7 +735,7 @@ function planDlg(){const p=ana(cur).prof,on=new Set(p.axes.map(x=>x[0])),all=[..
 /* ---- barre et menu ---- */
 const TITLES={decks:"Mes decks",add:"Ajouter des decks",build:"Decks à construire",coll:"Ma collection",data:"Import et réglages",built:""};
 let built=null;
-function bar(){$("#bar").innerHTML=`<button data-act="menu" aria-label="Ouvrir le menu">${svg("menu")}</button><b>${esc(cur?cur.name:view==="built"&&built?built.cmd.n:!decks.length&&view==="decks"?"Lab99":TITLES[view])}</b>${cur?`<button data-act="manage" aria-label="Gérer ce deck">${svg("dots")}</button>`:""}`}
+function bar(){$("#bar").innerHTML=`<button data-act="menu" aria-label="Ouvrir le menu">${svg("menu")}</button><b>${esc(cur?E.front(cur.name):view==="built"&&built?built.cmd.n:!decks.length&&view==="decks"?"Lab99":TITLES[view])}</b>${cur?`<button data-act="manage" aria-label="Gérer ce deck">${svg("dots")}</button>`:""}`}
 function openMenu(){const it=(v,i,t)=>`<button data-nav="${v}" ${!cur&&view===v?'aria-current="page"':""}>${svg(i)}${t}</button>`;
  const l=decks.map(d=>{const r=real(d),ok=r.cmd.length&&r.list.length;return{d,c:r.cmd[0],s:ok?ana(d).score:null}}).sort((a,b)=>(b.s??-1)-(a.s??-1));
  menu.innerHTML=`${it("decks","deck","Mes decks")}${it("build","lab","Decks à construire")}${it("coll","box","Ma collection")}<hr>${l.length?`<h2>Aller au deck</h2>${l.map(({d,c,s})=>`<button class="md" data-deck="${d.id}" ${cur===d?'aria-current="page"':""}>${c?.art?`<img src="${esc(c.art)}" alt="">`:"<i></i>"}<span>${esc(E.front(d.name))}</span>${s==null?"":`<small>${s}</small>`}</button>`).join("")}`:""}${it("add","plus","Ajouter des decks")}<hr>${it("data","gear","Import et réglages")}<button data-act="help">${svg("help")}Comment utiliser Lab99</button><button data-act="update">${svg("sync")}Mettre l'app à jour</button><p class="dim small" style="padding:0 12px">Version 0.${document.querySelector('meta[name="lab99-build"]').content}</p>`;menu.showModal()}
@@ -830,7 +838,7 @@ async function decksView(me){
  main.innerHTML=`${fond("Mes decks","Du plus puissant au moins puissant")}<div id="top">${st("cards",CC.grn,`${decks.length} deck${decks.length>1?"s":""}`,"Lecture des cartes")}</div><div id="l">${SK}</div><p><button class="go wide" data-act="add">Ajouter des decks</button></p>${NATIVE&&decks.some(d=>d.link)?`<p><button class="wide" data-act="syncall">Tout actualiser depuis Archidekt</button></p>`:""}`;
  await cards(decks.flatMap(names),"Lecture des cartes",true);if(me!==run)return;
  const a=decks.map(d=>({d,a:ana(d)})).sort((x,y)=>y.a.score-x.a.score);
- $("#top").innerHTML=st("cards",CC.grn,`${a.length} deck${a.length>1?"s":""}`,`Le plus puissant : ${esc(a[0].d.name)}`);
+ $("#top").innerHTML=st("cards",CC.grn,`${a.length} deck${a.length>1?"s":""}`,`Le plus puissant : ${esc(E.front(a[0].d.name))}`);
  $("#l").innerHTML=a.map(({d,a})=>{const c=real(d).cmd[0];return`<button class="deck in" data-deck="${d.id}">${c?.art?`<img src="${esc(c.art)}" alt="">`:`<span class="noimg"></span>`}<span class="tx"><b>${esc(E.front(d.name))}</b><span class="dim small">Bracket ${a.b}${a.b===2?" ou moins":""}</span><span class="idt">${idTags(E.identity(real(d),a.combos.length))}</span></span><span class="n">${a.score}<small>sur 100</small></span></button>`}).join("")}
 /* image des écrans sans deck, intégrée par build.py */
 /* APK v0.19 et plus : l'image passe sous la barre d'état, la page en reçoit la hauteur */
