@@ -2,7 +2,7 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#619dc6">
-<meta name="lab99-build" content="20">
+<meta name="lab99-build" content="21">
 <title>Lab99</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
 <style>
@@ -109,7 +109,7 @@ blink:["blink et arrivées",/exile [^.]*creature[^.]*(then )?return [^.]*to the 
 equip:["équipements et auras",/equip\b|equipped creature|enchanted creature|attach|auras? you control/],
 attack:["attaque",/whenever [^.]*attacks?|additional combat|combat damage to a player|creatures you control get \+/],
 discard:["défausse",/(player|opponent)s? discards?|whenever [^.]*discards?|discards? (their|your) hand/],
-drain:["drain et dégâts",/each opponent loses|deals? [^.]*damage to (each opponent|any target|each player)/],
+drain:["drain et dégâts",/each opponent loses|(double|triple|twice|three times) that (damage|much)|(double|triple) the damage|deals? [^.]*damage to (each opponent|any target|each player)/],
 big:["force élevée",/power (4|5|6) or greater|greatest power|creature's power|(equal to|plus) (its|their) power|total power|power among/]};
 const low=s=>(s||"").toLowerCase();
 const front=n=>n.split(" // ")[0];
@@ -159,7 +159,7 @@ function info(c){let m=memo.get(c);if(m)return m;
  const tok=new Set(o.replace(/[^a-z+\-/ ]/g," ").split(/\s+/).filter(w=>w.length>3&&!STOP.has(w)));
  const extra=/take an extra turn|takes? (an|two) extra turns?/.test(o);
  const mld=mldText(c,o);
- m={o,r,th,tribes,main,tok,extra,mld,tapped:/enters tapped(?! unless)/.test(o)&&!/you may pay|unless/.test(o)};
+ m={o,r,th,tribes,main,tok,extra,mld,tapped:o.split(/[.\n]/).some(x=>/enters tapped/.test(x)&&!/unless|if you don't/.test(x))};
  memo.set(c,m);return m}
 const STOP=new Set("this that with from your you they their then when whenever each target card cards creature player until turn have into onto battlefield control other than where those them that's may the and for".split(" "));
 const power=c=>{let p=c.rk?Math.max(0,1-Math.log10(c.rk)/4.5):.35;if(c.gc)p=Math.min(1,p+.12);if(isLand(c)&&info(c).tapped)p-=.1;return Math.max(0,p)};
@@ -175,7 +175,7 @@ function profile(deck){
  const themes=Object.entries(w).map(([k,v])=>[k,v-(base[k]||0)]).filter(x=>x[1]>=6).sort((a,b)=>b[1]-a[1]).slice(0,3);
  const mx=themes[0]?.[1]||1;
  const tribe=Object.entries(tr).filter(([k,v])=>v>=(k==="Human"?20:14)).sort((a,b)=>b[1]-a[1])[0]?.[0]||null;
- const th=themes.map(([k,v])=>[k,v/mx]);return{themes:th,tribe,n,axes:findAxes(deck,th,tribe),powDraw:deck.cmd.some(powDraw),custom:!!deck.plan,wire:wiring(deck),cache:new WeakMap()}}
+ const th=themes.map(([k,v])=>[k,v/mx]);return{themes:th,tribe,n,tr,axes:findAxes(deck,th,tribe),powDraw:deck.cmd.some(powDraw),custom:!!deck.plan,wire:wiring(deck),cache:new WeakMap()}}
 /* ---- Plan de jeu : ce que le deck veut faire, et ce que chaque carte y apporte ---- */
 const AX={ramp:"Accélérer",fat:"Grosses créatures",sac:"Sacrifier",rean:"Réanimer",gy:"Remplir le cimetière"};
 const axLabel=k=>AX[k]||(THEMES[k]?THEMES[k][0][0].toUpperCase()+THEMES[k][0].slice(1):k);
@@ -192,8 +192,21 @@ function findAxes(deck,themes,tribe){const L=deck.list.filter(x=>!isLand(x.c)).m
  for(const[k,v]of themes){if(k==="big"||k==="sac")continue;if(k==="grave"){if(!w.rean)w.gy=v;continue}w[k]=Math.max(.35,v*.9)}
  if(deck.plan){for(const k of Object.keys(w))if(!deck.plan.includes(k))delete w[k];for(const k of deck.plan)w[k]??=.9}
  return Object.entries(w)}
-/* Donne du mana dès qu'elle est jouée, sans condition de combat ni de mort */
-const quick=c=>{const f=feats(c);return["dork","rock","land","aura","ritual","extra","reduce"].some(x=>f.has("ramp:"+x))};
+/* Donne du mana dès qu'elle est jouée : ni combat, ni mort, ni sacrifice d'une autre carte, ni mana à repayer */
+const quick=c=>{const{o,r,main}=info(c);if(!r.has("ramp"))return false;if(/Instant|Sorcery/.test(main))return true;
+ return o.split("\n").some(l=>{const i=l.indexOf(":"),pre=i>0?l.slice(0,i):"",post=i>0?l.slice(i+1):l,gives=/\badd\b|search your library for [^.]*(land|forest|plains|island|swamp|mountain)|untap target|treasure/;
+  if(pre&&/\{t\}|sacrifice ~|\{\d\}/.test(pre))return gives.test(post)&&!/sacrifice (?!~)|discard|exile|remove|tap an/.test(pre)&&(!/\{[\dwubrg]\}/.test(pre)||/add \{.\}\{.\}/.test(post));
+  return/^when ~ enters/.test(l)&&gives.test(l)||/enchanted (land|forest)|additional land|cost[^.]*less/.test(l)||/whenever you tap/.test(l)})};
+/* Un sort qui donne du mana une seule fois ne remplace pas une source permanente */
+const oneShot=c=>{const{o,r,main}=info(c);return r.has("ramp")&&/Instant|Sorcery/.test(main)&&!/search your library|additional land|onto the battlefield/.test(o)};
+/* Inconvénients écrits sur la carte */
+const DRAW=[["donne des jetons à un adversaire",/(target|an|each|that) opponent creates?/],["te fait défausser à chaque tour",/at the beginning of your upkeep, (you )?discard/],["te demande un sacrifice à chaque tour",/at the beginning of your upkeep, (you )?sacrifice|cumulative upkeep/],["te coûte de la vie à chaque tour",/at the beginning of your upkeep, (you )?(lose|pay) [^.]*life/],["ne se dégage pas normalement",/~ doesn't untap during your untap step/]];
+/* Carte réservée à des types de créatures que le deck n'a presque pas */
+const KIND="advisor ally angel ape artificer assassin barbarian bat bear beast berserker bird cat centaur citizen cleric construct demon devil dinosaur dog dragon drake druid dwarf eldrazi elemental elephant elf faerie fox frog fungus giant gnome goblin golem griffin hero horror human hydra insect knight kor lizard merfolk minotaur monk mouse mutant myr ninja nightmare ogre ooze orc otter phyrexian pirate plant rabbit raccoon rat rebel rogue samurai saproling scarecrow scout serpent shaman shapeshifter skeleton sliver snake soldier specter spider spirit squirrel thopter treefolk troll unicorn vampire villain wall warlock warrior werewolf wizard wolf wraith wurm zombie".split(" ");
+const KRE=new RegExp("\\b("+KIND.map(k=>k.endsWith("f")?`${k}|${k.slice(0,-1)}ves`:k==="mouse"?"mouse|mice":k+"s?").join("|")+")\\b","g"),kind=w=>KIND.find(k=>w===k||w===k+"s"||w===k.slice(0,-1)+"ves"||w==="mice"&&k==="mouse");
+function offTribe(c,p){if(!p.tr)return null;const m=p.off??=new WeakMap();if(m.has(c))return m.get(c);
+ const t=info(c).o.replace(/create[^.]*tokens?[^.]*/g," ").replace(/becomes? [^.]*/g," ").replace(/non-?[a-z]+/g," "),l=[...new Set([...t.matchAll(KRE)].map(x=>kind(x[1])).filter(Boolean))];
+ const n=l.reduce((a,k)=>a+(p.tr[k[0].toUpperCase()+k.slice(1)]||0),0),x=l.length&&n<4?l.slice(0,2):null;m.set(c,x);return x}
 function contrib(c,k){const i=info(c),f=feats(c),cr=/Creature/.test(front(c.t)),pw=+c.pow||0;
  if(k==="ramp")return i.r.has("ramp")?(real(c)<=1?1:real(c)<=2?.9:real(c)<=3?.6:real(c)<=4?.35:.2)*(quick(c)?1:.7):0;
  if(k==="fat")return Math.max(cr&&pw>=4?Math.min(1,(pw-3)/4):0,pumps(c)?.5:0,selfGrow(c)&&cr?.35:0,powDraw(c)?.9:0,i.th.has("big")&&!(cr&&pw>=5)?.5:0);
@@ -299,12 +312,15 @@ function feats(c){let f=fm.get(c);if(f)return f;f=new Set();const{o,r,main}=info
  if(is("sacrifice-outlet",/(^|\n)[^.\n"]*sacrifice (a|an|another)\b[^.\n]*:/.test(o))&&eats(o))f.add("sacout");
  if(is("repeatable-token-generator",/(whenever|at the beginning|\{t\}[^.\n]*:)[^.\n]*create[^.\n]*creature token/.test(o)))f.add("tokens");
  if(is("anthem",/creatures you control get \+/.test(o)&&!/Instant|Sorcery/.test(main)))f.add("anthem");
+ if(/(double|triple|twice|three times) that (damage|much)|(double|triple) the damage|that much damage plus/.test(o))f.add("dmgmult");
+ if(/triggers? an additional time/.test(o))f.add("trigmult");if(/copy (target|that|each|it|the)[^.]*(spell|instant|sorcery)|copy it\b|copies? of (that|target) (spell|card)/.test(o))f.add("copyspell");
+ if(/look at the top [^.]*cards? of your library[^.]*put them back/.test(o))f.add("topdeck");
  if(r.has("ramp")){let k=0;const a=x=>{f.add("ramp:"+x);k++};
   if(/\{t\}[^.\n]*: add/.test(o))a(main==="Creature"?"dork":"rock");if(/search your library for [^.]*(land|forest|plains|island|swamp|mountain)/.test(o))a("land");if(/treasure token/.test(o))a("treasure");if(/enchanted land/.test(o))a("aura");
   if(/(spells?|abilities)[^.]*you cast cost[^.]*less/.test(o))a("reduce");if(/additional land/.test(o))a("extra");if(!k)a(/Instant|Sorcery/.test(main)?"ritual":"engine")}
  if(r.has("draw"))for(const l of lines)if(!/that player draws|each opponent draws|an opponent draws/.test(l)&&/draw|into your hand|you may (play|cast)/.test(l))f.add(/^[^:]*(whenever|at the beginning)/.test(l)||/^[^.]*:/.test(l)&&!/sacrifice (~|this)/.test(l)?"draw:repeat":"draw:once");
  if(r.has("removal")){const any=/(target|up to one target) (nonland )?permanent|any target/.test(o),cr=/target [^.]*creature|any target|sacrifices/.test(o),ae=/target [^.]*(artifact|enchantment)/.test(o);if(any)f.add("rem:any");if(any||cr)f.add("rem:creature");if(any||ae)f.add("rem:artench");if(!any&&!cr&&!ae)f.add("rem:other")}
- const onlyLand=/land cards? [^.]*graveyard/.test(o)&&!/(creature|permanent)[^.]*graveyard/.test(o);
+ const selfBack=/return (~|this card|it)\b[^.]*battlefield/.test(o)&&!/(return|put) (?!~|this card|it\b)[^.]*graveyards?[^.]*battlefield/.test(o),onlyLand=selfBack||/land cards? [^.]*graveyard/.test(o)&&!/(creature|permanent)[^.]*graveyard/.test(o);
  if(r.has("recur")){if(/graveyards?[^.]*(onto|to) the battlefield/.test(o)&&!onlyLand)f.add("recur:board");if(/graveyard[^.]*to your hand/.test(o))f.add("recur:hand");if(![...f].some(x=>x.startsWith("recur")))f.add("recur:other")}
  for(const x of["wipe","counter","tutor","protect"])if(r.has(x))f.add(x);
  if(g["mana-dork"]){f.delete("ramp:rock");f.add("ramp:dork")}else if(g["mana-rock"])f.add("ramp:rock");
@@ -329,6 +345,8 @@ function landSimilar(a,b){let s;const fa=fetches(a),fb=fetches(b);
  else{const pa=new Set(a.pm),pb=new Set(b.pm);let k=0;for(const x of pa)if(pb.has(x))k++;if(pa.size&&k<pa.size)return .4*k/pa.size;s=.95;if(!pa.size)s=jac(info(a).tok,info(b).tok)}
  const ua=landUse(a),ub=landUse(b);if(ua.size>1&&jac(ua,ub)<.3)return s*.4;/* effet utile perdu : pas un équivalent */
  const lost=landTypes(a).filter(t=>!landTypes(b).includes(t)).length;return Math.max(0,s-(condLand(b)&&!condLand(a)?.15:0)-.12*lost-(info(b).tapped&&!info(a).tapped?.12:0))}
+const manaOf=c=>Math.max(1,...[...info(c).o.matchAll(/add ((?:\{.\})+)/g)].map(m=>m[1].length/3));
+const shareOnlyRamp=(A,B)=>[...A.r].filter(x=>B.r.has(x)).every(x=>x==="ramp");
 const jac=(a,b)=>{let i=0;for(const x of a)if(b.has(x))i++;return a.size+b.size?i/(a.size+b.size-i):0};
 function similar(a,b,p){const A=info(a),B=info(b);
  if(A.r.has("land")!==B.r.has("land"))return 0;
@@ -336,6 +354,9 @@ function similar(a,b,p){const A=info(a),B=info(b);
  const cov=cover(a,b);if(cov<.5&&!(p&&A.r.has("ramp")&&B.r.has("ramp")&&!A.r.has("draw")&&a.cmc<=3&&planFit(b,p)>planFit(a,p)+.05))return 0;/* autre façon d'accélérer, admise si elle sert mieux le plan */
  if(feats(a).has("draw:repeat")&&!feats(b).has("draw:repeat"))return 0;/* un moteur de pioche ne se remplace pas par une pioche unique */
  if(/(opponent|player)[^.]*gains? control of (~|this|it)/.test(B.o)&&!/gains? control of (~|this|it)/.test(A.o))return 0;/* les adversaires peuvent te le prendre */
+ if(oneShot(b)&&A.r.has("ramp")&&!oneShot(a)&&shareOnlyRamp(A,B))return 0;/* un rituel ne remplace pas une source permanente */
+ const spellB=/Instant|Sorcery/.test(B.main),spellA=/Instant|Sorcery/.test(A.main);if(spellB&&!spellA&&A.r.has("protect")&&[...A.r].filter(x=>B.r.has(x)).every(x=>x==="protect"))return 0;/* protéger une fois n'est pas protéger toujours */
+ if(!spellA&&A.r.has("ramp")&&B.r.has("ramp")&&manaOf(a)>manaOf(b)&&real(a)<=real(b)+1&&!A.r.has("draw"))return 0;/* Sol Ring donne deux manas */
  const drop=real(a)-real(b);if(drop>(a.cmc>=6?3:2))return 0;/* 9 manas et 2 manas ne jouent pas le même rôle */
  let role;const shared=[...A.r].filter(x=>B.r.has(x));
  if(A.r.size){if(!shared.length)return 0;role=jac(A.r,B.r);
@@ -346,7 +367,7 @@ function similar(a,b,p){const A=info(a),B=info(b);
  const d=real(b)-real(a),cost=Math.max(0,1-(d>0?d/2.5:-d/4));
  const t1=A.r.has("ramp")&&real(a)<=1&&real(b)>=2?.15:0;return(.42*role+.23*txt+.15*type+.2*cost)*(.7+.3*Math.max(cov,.4))-t1*(p&&late(b,p)>late(a,p)+.2?.3:1)}
 /* Le plan passe avant la popularité */
-const worth=(c,p)=>{const i=info(c),rp=i.r.has("ramp");if(isLand(c))return power(c);return .32*power(c)+.6*planFit(c,p)+.28*late(c,p)+(rp&&real(c)<=1&&quick(c)?.12:0)+(rp&&/mana of any (one )?color/.test(i.o)?.04:0)-(rp&&real(c)<=3?.07:.03)*real(c)};
+const worth=(c,p)=>{const i=info(c),rp=i.r.has("ramp");if(isLand(c))return power(c);return .32*power(c)+.6*planFit(c,p)+.28*late(c,p)-(offTribe(c,p)?.25:0)+(rp&&real(c)<=1&&quick(c)?.12:0)+(rp&&/mana of any (one )?color/.test(i.o)?.04:0)-(rp&&real(c)<=3?.07:.03)*real(c)};
 const value=(c,p)=>p.axes?worth(c,p):power(c)+.3*synergy(c,p)-(isLand(c)?0:info(c).r.has("ramp")&&real(c)<=3?.07:.035)*real(c);
 /* Le remplacement garde-t-il le deck sous le bracket visé ? */
 function allowed(c,an,max,old){if(!c.legal)return false;const i=info(c),oi=info(old);
@@ -354,7 +375,7 @@ function allowed(c,an,max,old){if(!c.legal)return false;const i=info(c),oi=info(
  const g=an.gc.length-(old.gc?1:0)+(c.gc?1:0),f=an.fast.length-(FAST.has(old.n)?1:0)+(FAST.has(c.n)?1:0);
  if(c.gc&&(max<3||max===3&&g>3||max===4&&(g>6||f>3)))return false;return true}
 const fast=c=>info(c).main==="Instant"||/(^|\n)flash\b|~ as though it had flash|this spell as though it had flash/.test(info(c).o);
-const NEG=/^(demande un coût|fait aussi piocher|perd|plus lent|arrive engagé|seulement|ne cherche|terrain cherché|mana à usage)|manas? de plus/;
+const NEG=/^(donne des jetons à un|te fait|te demande|te coûte|ne se dégage|vise surtout|ne donne du mana|demande un coût|fait aussi piocher|perd|plus lent|arrive engagé|seulement|ne cherche|terrain cherché|mana à usage)|manas? de plus/;
 function reason(a,b,p){const A=info(a),B=info(b),r=[];const s=[...A.r].filter(x=>B.r.has(x));
  if(s.length)r.push("même rôle : "+s.map(x=>ROLE[x]).join(", "));
  const gain=[...B.r].filter(x=>!A.r.has(x)&&x!=="land");if(gain.length)r.push("apporte aussi : "+gain.map(x=>ROLE[x]).join(", "));
@@ -369,6 +390,9 @@ function reason(a,b,p){const A=info(a),B=info(b),r=[];const s=[...A.r].filter(x=
  if(A.tapped&&!B.tapped)r.push("n'arrive pas engagé");if(!A.tapped&&B.tapped)r.push("arrive engagé");
  if(/as an additional cost to cast (~|this spell), (?!you may|sacrifice a creature)/.test(B.o))r.push("demande un coût en plus pour être lancée");
  if(/each player's [^.]*\.?[^.]*draws?|each player draws|each player [^.]*draws|that player [^.]*draws/.test(B.o)&&B.r.has("draw"))r.push("fait aussi piocher tes adversaires");
+ for(const[t,x]of DRAW)if(x.test(B.o)&&!x.test(A.o))r.push(t);
+ {const t=offTribe(b,p);if(t)r.push(`vise surtout les ${t.map(k=>up1(k)).join(" et ")}, rares dans ton deck`)}
+ if(oneShot(b)&&A.r.has("ramp")&&!oneShot(a))r.push("ne donne du mana qu'une fois");
  if(B.r.has("ramp")&&A.r.has("ramp")&&a.cmc<=1&&real(b)>=2)r.push("perd une accélération de tour 1");const anyC=o=>/mana of any (one )?color|any color in your/.test(o);if(A.r.has("ramp")&&B.r.has("ramp")&&anyC(A.o)&&!anyC(B.o))r.push("perd le mana de toutes les couleurs");if(/only to cast/.test(A.o)&&!/only to cast/.test(B.o)&&anyC(B.o))r.push("mana sans restriction");if(!/only to cast/.test(A.o)&&/only to cast/.test(B.o))r.push("mana à usage restreint");if(/can't be countered/.test(A.o)&&!/can't be countered/.test(B.o))r.push("perd la protection contre les contresorts");
  const th=p.themes.map(x=>x[0]).filter(k=>B.th.has(k)||k==="big"&&B.th.has("counters"));if(th.length)r.push("synergie "+th.map(k=>THEMES[k][0]).join(", "));
  if(p.tribe&&B.tribes.includes(p.tribe))r.push("type "+p.tribe);
@@ -408,8 +432,8 @@ function needs(deck,an){const p=an.prof,ax=new Map(p.axes),C=deck.cmd,L=deck.lis
  if(ax.has("sac")){const o=hasC(c=>feats(c).has("sacout"));add("sac","Moyens de sacrifier",c=>feats(c).has("sacout")?1:0,o?4:8,o?`${name} sacrifie déjà, mais il t'en faut d'autres quand il n'est pas en jeu.`:"Sans eux, tes cartes qui profitent des sacrifices ne servent à rien.")}
  if(ax.has("rean")||ax.has("gy"))add("gyf","Cartes qui remplissent le cimetière",c=>graph(c).out.gy||feats(c).has("sacout")?1:0,hasC(c=>feats(c).has("sacout")||graph(c).out.gy)?6:10,"Il faut des cibles au cimetière avant de pouvoir les récupérer.");
  for(const c of C){const g=graph(c);for(const e in g.need)if(TS[e]&&!(e==="etb"&&ax.has("fat")))add(e+"+",up1(EV[e].g),x=>graph(x).out[e]||0,TS[e],`${name} en a besoin pour fonctionner.`);
-  for(const e of["token","count","life","disc","energy","exile","poison"])if(g.out[e]&&!(e==="disc"&&!/(opponent|player)s?[^.]* discards?/.test(info(c).o)))add(e+"-",`Cartes qui profitent ${EV[e].g.replace(/^des /,"des ").replace(/^de /,"de ").replace(/^du /,"du ")}`,x=>graph(x).need[e]?1:0,7,`${name} en fournit : il faut des cartes qui s'en servent.`)}
- if(p.tribe)add("tribe",`Cartes de type ${p.tribe}`,c=>info(c).tribes.includes(p.tribe)?1:0,26,"Le deck repose sur cette tribu.");
+  for(const e of["token","count","life","disc","energy","exile","poison"])if(g.out[e]&&!(e==="token"&&/token with "[^"]*whenever/.test(info(c).o))&&!(e==="disc"&&!/(opponent|player)s?[^.]* discards?/.test(info(c).o)))add(e+"-",`Cartes qui profitent ${EV[e].g.replace(/^des /,"des ").replace(/^de /,"de ").replace(/^du /,"du ")}`,x=>graph(x).need[e]?1:0,7,`${name} en fournit : il faut des cartes qui s'en servent.`)}
+ if(p.tribe)add("tribe",`Cartes de type ${p.tribe}`,c=>info(c).tribes.includes(p.tribe)?1:0,...(hasC(c=>new RegExp("create[^.]*\\b"+low(p.tribe)+"\\b[^.]*token").test(info(c).o))?[13,`${name} crée déjà des ${p.tribe} : il t'en faut moins dans le deck.`]:[26,"Le deck repose sur cette tribu."]));
  if(N.length<2)for(const l of p.wire.links.slice(0,2))if(TS[l.e])add(l.e+"+",up1(EV[l.e].g),x=>graph(x).out[l.e]||0,TS[l.e],"C'est le lien le plus fort entre tes cartes.");
  add("ramp","Accélération",r("ramp"),rt,heavy?`${cost>=5?`${name} coûte ${cost} manas`:"Ta courbe est lourde"} : il faut accélérer tôt.`:"Pour prendre de l'avance sur la table.");
  add("draw","Pioche",r("draw"),hasC(c=>info(c).r.has("draw"))?8:11,hasC(c=>info(c).r.has("draw"))?`${name} pioche déjà, mais il te faut d'autres sources quand il n'est pas là.`:"Ton commandant ne pioche pas : le deck doit le faire.");
@@ -423,8 +447,10 @@ const PRIO={fat:1.3,rean:1,ramp:1,draw:.95,inter:.85,tribe:1,land:1,wipe:.6,sac:
 const gapOf=n=>n.status==="short"?(n.target-n.have)/n.target*(PRIO[n.k]??(n.k.endsWith("+")?1.3:.6)):0;
 const shorts=N=>N.filter(n=>n.status==="short").sort((a,b)=>gapOf(b)-gapOf(a));
 /* Cartes à sortir en premier : en trop dans leur rôle, ou hors du plan */
+/* Cartes qui multiplient le plan : rares, jamais proposées au retrait */
+const pillar=(c,p)=>{const f=feats(c),ax=new Map(p.axes||[]),o=info(c).o;return f.has("dmgmult")&&ax.has("drain")||f.has("trigmult")||ax.has("spells")&&/spells you cast cost \{\d\} less|spells? you cast[^.]*costs? \{\d\} less/.test(o)};
 function cuts(deck,an,N,max=8){const p=an.prof,over=N.filter(n=>n.status==="over"&&n.k!=="land"),combo=new Set(an.combos.flatMap(k=>k.cards)),out=[];
- for(const{c}of deck.list){if(isLand(c)||combo.has(c.n)||combo.has(front(c.n)))continue;const mine=N.filter(n=>n.k!=="land"&&n.f(c)>=.5);if(mine.some(n=>n.status==="short"))continue;const o=mine.find(n=>n.status==="over"),off=!mine.length&&coreFit(c,p)<.3;if(!o&&!off)continue;
+ for(const{c}of deck.list){if(isLand(c)||combo.has(c.n)||combo.has(front(c.n))||pillar(c,p))continue;const mine=N.filter(n=>n.k!=="land"&&n.f(c)>=.5);if(mine.some(n=>n.status==="short"||n.status==="ok"&&n.have-1<n.target*.78))continue;/* la retirer créerait un manque */const o=mine.find(n=>n.status==="over"),off=!mine.length&&coreFit(c,p)<.3;if(!o&&!off)continue;
   out.push({c,w:worth(c,p)+(mine.some(n=>n.status==="ok")?.2:0),why:o?`${o.label} : tu en as ${o.have} pour un repère de ${o.target}. C'est une des moins utiles à ton plan.`:"Elle sert peu ton plan et ne remplit aucun rôle qui te manque."})}
  return out.sort((a,b)=>a.w-b.w).slice(0,max)}
 /* Trop cher pour la courbe, ou qui aide aussi les adversaires. Un deck qui réanime supporte mieux les grosses créatures. */
@@ -456,9 +482,9 @@ function explain(a,b,p,cmd="ton commandant"){const A=info(a),B=info(b),f=feats(b
  const sk=[];if(pumps(b)||pw>=5)sk.push("power","count");if(f.has("sacout"))sk.push("sac");if(B.r.has("draw"))sk.push("draw");if(f.has("recur:board"))sk.push("gy","etb");if(B.r.has("ramp"))sk.push("land");if(pos.length<3){const t=wireText(b,p,sk);if(t)pos.push(t)}
  if(!pos.length)pos.push("a un effet proche");
  const neg=split(a,b,p).loss.filter(x=>!/manas? de plus/.test(x)).map(x=>x.replace(/^perd : /,"sans ").replace("perd une accélération de tour 1","un tour plus lente au démarrage").replace(/^perd /,"perd ").replace("seulement","vise seulement"));
- const key_=x=>/coût en plus|tes adversaires/.test(x)?0:1;neg.sort((x,y)=>key_(x)-key_(y));const d=varCost(a)||varCost(b)?0:b.cmc-a.cmc;if(d>0&&!neg.some(x=>/tour plus lente/.test(x)))neg.unshift(`coûte ${d} mana${d>1?"s":""} de plus`);else if(d<0&&!selfCheap(a))pos.push(`coûte ${-d} mana${d<-1?"s":""} de moins`);
+ const key_=x=>/coût en plus|adversaires?|chaque tour|ne se dégage|vise surtout|qu'une fois/.test(x)?0:1;neg.sort((x,y)=>key_(x)-key_(y));const d=varCost(a)||varCost(b)?0:b.cmc-a.cmc;if(d>0&&!neg.some(x=>/tour plus lente/.test(x)))neg.unshift(`coûte ${d} mana${d>1?"s":""} de plus`);else if(d<0&&!selfCheap(a))pos.push(`coûte ${-d} mana${d<-1?"s":""} de moins`);
  if(selfCheap(a)&&!selfCheap(b)&&b.cmc>3)neg.unshift(`coûte ${b.cmc} manas fixes, alors que ${front(a.n)} réduit son propre coût`);
- return up1(pos.slice(0,2).concat(d<0&&!selfCheap(a)&&pos.length>2?pos.slice(-1):pos.slice(2,3)).join(", et ").replace(/, et (?=.*, et )/g,", "))+"."+(neg.length?" En échange : "+neg.slice(0,2).join(", ")+".":"")}
+ return up1(pos.slice(0,2).concat(d<0&&!selfCheap(a)&&pos.length>2?pos.slice(-1):pos.slice(2,3)).join(", et ").replace(/, et (?=.*, et )/g,", ").replace(/sert ton thème ([^,]+?),? (?:et )?sert ton thème ([^,]+)/,"sert tes thèmes $1 et $2"))+"."+(neg.length?" En échange : "+neg.slice(0,2).join(", ")+".":"")}
 const up1=s=>s[0].toUpperCase()+s.slice(1);
 
 /* Même contenu que reason, séparé pour l'affichage */
@@ -548,7 +574,7 @@ function strategy(deck,an){const nm=(a,n=4)=>[...new Map(a.map(c=>[c.oid,c])).va
  const weak=Object.entries(TARGET).filter(([r,t])=>an.cnt[r]<t*.8).map(([r,t])=>`${ROLE[r]} : ${an.cnt[r]} (repère : ${t})`);
  if(an.cnt.land>40)weak.push(`beaucoup de terrains : ${an.cnt.land}`);if(an.avg>3.6)weak.push(`courbe lourde : coût moyen ${an.avg.toFixed(1)}`);
  S.push(["Points faibles",weak.length?weak:["Rien sous les repères habituels d'un deck Commander."]]);return S}
-return{varCost,real,costText,needs,shorts,cuts,fill,selfCheap,identity,category,coreFit,EV,graph,wiring,linksOf,wireFit,wireText,AX,axLabel,planFit,late,contrib,explain,three,applyTags,voted,split,landGain,feats,value,profile,ROLE,THEMES,TARGET,RULES_DATE,info,power,synergy,analyse,similar,options,plan,queries,build,strategy,reason,isLand,isBasic,canLead,fits,front,hyper}})();
+return{offTribe,quick,oneShot,varCost,real,costText,needs,shorts,cuts,fill,selfCheap,identity,category,coreFit,EV,graph,wiring,linksOf,wireFit,wireText,AX,axLabel,planFit,late,contrib,explain,three,applyTags,voted,split,landGain,feats,value,profile,ROLE,THEMES,TARGET,RULES_DATE,info,power,synergy,analyse,similar,options,plan,queries,build,strategy,reason,isLand,isBasic,canLead,fits,front,hyper}})();
 if(typeof module!=="undefined")module.exports=E;
 </script><script>
 "use strict";
@@ -675,7 +701,14 @@ async function votesFile(){const cards={},dk={},put=c=>{if(c)cards[c.n]=facts(c)
  for(const c of new Set(log.map(l=>l.cmd))){const d=decks.find(d=>d.cmd.join("+")===c);if(!d)continue;const r=real(d);[...r.cmd,...r.list.map(x=>x.c)].forEach(put);dk[c]={cmd:r.cmd.map(x=>x.n),list:r.list.map(x=>[x.c.n,x.q]),plan:d.plan}}
  return JSON.stringify({lab99:"avis",format:1,who:me,ver:BUILD,at:new Date().toISOString(),votes:log,decks:dk,cards})}
 window.lab99Saved=ok=>toast(ok?"Fichier enregistré.":"Le fichier n'a pas été enregistré.");
-async function saveVotes(){if(!log.length)return toast("Aucun avis pour l'instant.");await cards(decks.filter(d=>log.some(l=>l.cmd===d.cmd.join("+"))).flatMap(names),"Préparation du fichier",false);const t=await votesFile(),n=`lab99-avis-${me}.json`;
+/* Partage : WhatsApp, mail… Chrome refuse le .json au partage, le même contenu part donc en .txt */
+window.lab99Shared=ok=>{if(!ok)toast("Aucune application n'a pu recevoir le fichier. Utilise « Enregistrer le fichier ».")};
+async function prepVotes(){await cards(decks.filter(d=>log.some(l=>l.cmd===d.cmd.join("+"))).flatMap(names),"Préparation du fichier",false);return votesFile()}
+async function sendVotes(){if(!log.length)return toast("Aucun avis pour l'instant. Note d'abord des échanges avec les pouces.");const t=await prepVotes(),n=`lab99-avis-${me}.txt`,file=!NATIVE&&typeof File==="function"?new File([t],n,{type:"text/plain"}):null,nb=new Set(log.map(l=>l.cmd)).size;
+ if(NATIVE?!NATIVE.shareFile:!(navigator.canShare&&navigator.canShare({files:[file]}))){toast(NATIVE?"Installe le dernier APK pour envoyer directement. Enregistre le fichier en attendant.":"Ce navigateur ne sait pas partager un fichier. Je l'enregistre à la place.");return saveVotes()}
+ sheet(`<h2 style="margin-top:0">Envoyer mes avis</h2><p>Choisis WhatsApp, un mail ou une autre application, puis la personne qui t'a donné Lab99.</p><p class="dim">Le fichier contient tes ${log.length} vote${log.length>1?"s":""}, ${nb>1?`les listes des ${nb} decks concernés`:"la liste du deck concerné"} et un identifiant tiré au hasard. Ton nom et ta collection n'y sont pas.</p><p class="row"><button class="go" id="sv">Choisir l'application</button><button data-close>Annuler</button></p>`);
+ $("#sv").onclick=async()=>{dlg.close();if(NATIVE)return NATIVE.shareFile(n,t);try{await navigator.share({files:[file],title:"Avis Lab99"})}catch(e){if(e.name!=="AbortError")lab99Shared(false)}}}
+async function saveVotes(){if(!log.length)return toast("Aucun avis pour l'instant.");const t=await prepVotes(),n=`lab99-avis-${me}.json`;
  if(NATIVE){if(NATIVE.saveFile)return NATIVE.saveFile(n,t);return copy(t,"Ton APK est trop ancien pour créer un fichier : avis copiés à la place.")}
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([t],{type:"application/json"}));a.download=n;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3);toast("Fichier d'avis téléchargé.")}
 const WHY={role:"Pas le même rôle",syn:"Ne va pas avec mon deck",weak:"Trop faible",cost:"Trop chère",other:"Autre raison"};
@@ -697,7 +730,7 @@ let built=null;
 function bar(){$("#bar").innerHTML=`<button data-act="menu" aria-label="Ouvrir le menu">${svg("menu")}</button><b>${esc(cur?cur.name:view==="built"&&built?built.cmd.n:!decks.length&&view==="decks"?"Lab99":TITLES[view])}</b>${cur?`<button data-act="manage" aria-label="Gérer ce deck">${svg("dots")}</button>`:""}`}
 function openMenu(){const it=(v,i,t)=>`<button data-nav="${v}" ${!cur&&view===v?'aria-current="page"':""}>${svg(i)}${t}</button>`;
  const l=decks.map(d=>{const r=real(d),ok=r.cmd.length&&r.list.length;return{d,c:r.cmd[0],s:ok?ana(d).score:null}}).sort((a,b)=>(b.s??-1)-(a.s??-1));
- menu.innerHTML=`${it("decks","deck","Mes decks")}${it("build","lab","Decks à construire")}${it("coll","box","Ma collection")}<hr>${l.length?`<h2>Aller au deck</h2>${l.map(({d,c,s})=>`<button class="md" data-deck="${d.id}" ${cur===d?'aria-current="page"':""}>${c?.art?`<img src="${esc(c.art)}" alt="">`:"<i></i>"}<span>${esc(d.name)}</span>${s==null?"":`<small>${s}</small>`}</button>`).join("")}`:""}${it("add","plus","Ajouter des decks")}<hr>${it("data","gear","Import et réglages")}<button data-act="help">${svg("help")}Comment utiliser Lab99</button><button data-act="update">${svg("sync")}Mettre l'app à jour</button><p class="dim small" style="padding:0 12px">Version 0.${document.querySelector('meta[name="lab99-build"]').content}</p>`;menu.showModal()}
+ menu.innerHTML=`${it("decks","deck","Mes decks")}${it("build","lab","Decks à construire")}${it("coll","box","Ma collection")}<hr>${l.length?`<h2>Aller au deck</h2>${l.map(({d,c,s})=>`<button class="md" data-deck="${d.id}" ${cur===d?'aria-current="page"':""}>${c?.art?`<img src="${esc(c.art)}" alt="">`:"<i></i>"}<span>${esc(E.front(d.name))}</span>${s==null?"":`<small>${s}</small>`}</button>`).join("")}`:""}${it("add","plus","Ajouter des decks")}<hr>${it("data","gear","Import et réglages")}<button data-act="help">${svg("help")}Comment utiliser Lab99</button><button data-act="update">${svg("sync")}Mettre l'app à jour</button><p class="dim small" style="padding:0 12px">Version 0.${document.querySelector('meta[name="lab99-build"]').content}</p>`;menu.showModal()}
 function cardDlg(n){const c=mem.get(key(n))||built?.list.find(c=>c.n===n);if(!c)return;const pics=[c.img,c.im2].filter(Boolean).map(u=>`<img class="big-card" src="${esc(u)}" alt="${esc(c.n)}">`).join("");
  const w=decks.filter(d=>names(d).some(x=>key(x.n)===key(n))).map(d=>d.name),own=coll.find(x=>key(x.n)===key(n));
  sheet(`<h2 style="margin-top:0;outline:0" tabindex="-1" autofocus>${esc(c.n)}</h2>${pics?c.im2?`<div class="two">${pics}</div>`:pics:`<p style="white-space:pre-line">${esc(c.o)}</p>`}<p class="row"><b>${E.isBasic(c)?"":eur(c.eur)}</b>${mana(c.mc)}<span class="dim">${esc(c.t)}</span></p>${own||w.length?`<p class="dim">${own?`Tu en as ${own.q}`:"Pas dans ta collection"}${w.length?`, utilisée dans ${esc(w.join(", "))}`:own?", dans aucun deck":""}.</p>`:""}${/^https:\/\/scryfall\.com\//.test(c.url||"")?`<p><a href="${esc(c.url)}" style="color:var(--mint)">Voir sur Scryfall</a></p>`:""}`)}
@@ -706,7 +739,7 @@ const HELP=[["Ajoute tes decks",()=>NATIVE?"Menu, puis « Ajouter des decks ». 
 ["Choisis les cartes à remplacer",()=>"Dans l'onglet Cartes, coche les cases puis touche « Remplacer ». Touche le nom d'une carte pour la voir en grand."],
 ["Regarde l'analyse",()=>"L'onglet Analyse compare ton deck à ce que demande son plan : ce qui manque, ce qui est en trop. Touche une ligne pour voir les cartes comptées ou changer le repère."],
 ["Compare les propositions",()=>"Dans Remplacer, choisis « Plus fort », « Moins cher » ou « Combler un manque ». « Critères » fixe le rôle, le prix, le coût en mana et le type. Tu as jusqu'à 3 options expliquées par carte."],
-["Donne ton avis",()=>"Le pouce vers le bas retire une mauvaise proposition, le pouce vers le haut la met en avant. Tous les votes sont gardés dans un journal. Dans « Import et réglages », « Enregistrer le fichier d'avis » permet de l'envoyer pour améliorer Lab99."],
+["Donne ton avis",()=>"Le pouce vers le bas retire une mauvaise proposition, le pouce vers le haut la met en avant. Tous les votes sont gardés dans un journal. Dans « Import et réglages », « Envoyer mes avis » les partage par WhatsApp ou par mail pour améliorer Lab99. Rien ne part sans ton accord."],
 ["Apprends à jouer le deck",()=>"L'onglet Jouer donne la main de départ, les étapes de la partie et les points faibles. Touche la puissance ou le bracket pour comprendre les notes."],
 ["Utilise ta collection",()=>"Importe ton export ManaBox dans « Import et réglages ». « Ma collection » affiche ensuite toutes tes cartes, avec des filtres et les decks où elles servent. Lab99 signale les cartes que tu as déjà. « Decks à construire » propose ensuite des decks avec celles qui dorment. Touche « Filtrer » pour choisir couleurs, style, type et budget."],
 ["Exporte vers Archidekt",()=>"Sur un deck proposé, touche « Exporter ». Sur un de tes decks, touche les trois points. La liste copiée contient le commandant et les catégories."]];
@@ -798,7 +831,7 @@ async function decksView(me){
  await cards(decks.flatMap(names),"Lecture des cartes",true);if(me!==run)return;
  const a=decks.map(d=>({d,a:ana(d)})).sort((x,y)=>y.a.score-x.a.score);
  $("#top").innerHTML=st("cards",CC.grn,`${a.length} deck${a.length>1?"s":""}`,`Le plus puissant : ${esc(a[0].d.name)}`);
- $("#l").innerHTML=a.map(({d,a})=>{const c=real(d).cmd[0];return`<button class="deck in" data-deck="${d.id}">${c?.art?`<img src="${esc(c.art)}" alt="">`:`<span class="noimg"></span>`}<span class="tx"><b>${esc(d.name)}</b><span class="dim small">Bracket ${a.b}${a.b===2?" ou moins":""}</span><span class="idt">${idTags(E.identity(real(d),a.combos.length))}</span></span><span class="n">${a.score}<small>sur 100</small></span></button>`}).join("")}
+ $("#l").innerHTML=a.map(({d,a})=>{const c=real(d).cmd[0];return`<button class="deck in" data-deck="${d.id}">${c?.art?`<img src="${esc(c.art)}" alt="">`:`<span class="noimg"></span>`}<span class="tx"><b>${esc(E.front(d.name))}</b><span class="dim small">Bracket ${a.b}${a.b===2?" ou moins":""}</span><span class="idt">${idTags(E.identity(real(d),a.combos.length))}</span></span><span class="n">${a.score}<small>sur 100</small></span></button>`}).join("")}
 /* image des écrans sans deck, intégrée par build.py */
 /* APK v0.19 et plus : l'image passe sous la barre d'état, la page en reçoit la hauteur */
 let TOP=0,barDark=null;window.lab99Top=n=>{TOP=+n||0;document.documentElement.style.setProperty("--top",TOP+"px")};if(NATIVE?.top)lab99Top(NATIVE.top());
@@ -825,12 +858,12 @@ async function saveDeck(p,name){if(!p.list.length&&!p.cmd.length)return toast("A
  d.combos=await combos(d);decks.push(d);save("lab99:decks",decks);go("decks",d)}
 async function deckView(me){const d=cur;if(!$("#tab"))main.innerHTML=SK;await cards(names(d),"Lecture des cartes",true);if(me!==run)return;
  const r=real(d),a=ana(d),c=r.cmd[0],miss=missing(d);
- if(!d.cmd.length){const l=r.list.map(x=>x.c).filter(E.canLead);main.innerHTML=`<h1>${esc(d.name)}</h1><p>Quel est le commandant ? Je ne l'ai pas trouvé dans la liste.</p>${l.length?`<label for="cs">Commandant</label><select id="cs">${l.map(x=>`<option>${esc(x.n)}</option>`).join("")}</select>`:`<label for="cs">Nom anglais du commandant</label><input id="cs">`}<p class="row"><button class="go" data-act="setcmd">Valider</button><button data-act="del">Supprimer ce deck</button></p>`;return}
+ if(!d.cmd.length){const l=r.list.map(x=>x.c).filter(E.canLead);main.innerHTML=`<h1>${esc(E.front(d.name))}</h1><p>Quel est le commandant ? Je ne l'ai pas trouvé dans la liste.</p>${l.length?`<label for="cs">Commandant</label><select id="cs">${l.map(x=>`<option>${esc(x.n)}</option>`).join("")}</select>`:`<label for="cs">Nom anglais du commandant</label><input id="cs">`}<p class="row"><button class="go" data-act="setcmd">Valider</button><button data-act="del">Supprimer ce deck</button></p>`;return}
  maxB??=a.b;
  const total=[...r.cmd.map(c=>({c,q:1})),...r.list].reduce((s,x)=>s+(E.isBasic(x.c)?0:(x.c.eur||0)*x.q),0);
  const first=a.two.length?"Combo à deux cartes":a.mld.length?"Blocage de terrains":a.fast.length?"Mana rapide permanent":a.gc.length?`${a.gc.length} Game Changer${a.gc.length>1?"s":""}`:a.extra.length>1?"Tours supplémentaires":"Aucune carte ne relève le bracket";
  const sh=E.shorts(E.needs(r,a)),lo=sh.slice(0,2).map(x=>esc(x.label[0].toLowerCase()+x.label.slice(1)));
- main.innerHTML=`${hero({img:c?.art,t:d.name,s:a.id.map(x=>CN[x]).join(" et ")||"Incolore",p:`Bracket ${a.b}`})}${untagged(r)?st("cards",CC.vio,"J'affine l'analyse de ton deck","Une minute environ la première fois",'data-tab="gap"'):sh.length?st("warn",CC.red,`Il manque surtout : ${lo.join(" et ")}`,"Touche pour voir l'analyse complète",'data-tab="gap"'):st("ok",CC.grn,"Ton deck a ce qu'il lui faut","Rien d'important ne manque à son plan",'data-tab="gap"')}
+ main.innerHTML=`${hero({img:c?.art,t:E.front(d.name),s:a.id.map(x=>CN[x]).join(" et ")||"Incolore",p:`Bracket ${a.b}`})}${untagged(r)?st("cards",CC.vio,"J'affine l'analyse de ton deck","Une minute environ la première fois",'data-tab="gap"'):sh.length?st("warn",CC.red,`Il manque surtout : ${lo.join(" et ")}`,"Touche pour voir l'analyse complète",'data-tab="gap"'):st("ok",CC.grn,"Ton deck a ce qu'il lui faut","Rien d'important ne manque à son plan",'data-tab="gap"')}
  <div class="cr">${credit(c)}${d.cmd.map(n=>`<button class="cmdr" data-card="${esc(n)}">${d.cmd.length===1&&n===d.name?"Voir la carte":esc(n)}</button>`).join("")}</div>
  ${miss.length?`<p class="err">Cartes introuvables : ${esc(miss.join(", "))}</p>`:""}${a.size!==100?`<p class="err">Le deck compte ${a.size} cartes au lieu de 100.</p>`:""}${a.illegal.length?`<p class="err">${a.illegal.map(([c,w])=>esc(c.n)+" : "+w).join("<br>")}</p>`:""}
  <h3>Vue d'ensemble</h3><div class="ovs">${ov("shield",CC.red,`Bracket, ${NAMES[a.b]}`,`${first}${a.two.length&&a.free<a.b?`. Sans elle : bracket ${a.free}`:""}`,a.b===2?"2 ou 1":a.b,'data-act="why"')}${ov("bolt",CC.vio,"Puissance","",`${a.score} / 100`,'data-act="score"')}${ov("coin",CC.blu,"Prix du deck","",`${Math.round(total).toLocaleString("fr-FR")} €`,'data-tab="cheap"')}${ov("aim",CC.deep,"Plan de jeu",a.prof.axes.map(x=>esc(E.axLabel(x[0]))).join(", "),"<u>Modifier</u>",'data-act="plan"')}</div>
@@ -878,7 +911,7 @@ function swapDlg(x,alt){const a=ana(cur),rc=real(cur),warn=[!x.c.legal&&"Cette c
 function dataView(){const n=coll.reduce((s,x)=>s+x.q,0);main.innerHTML=`${fond("Import et réglages","Collection, avis et sauvegarde","50% 92%")}${n?st("ok",CC.grn,`${n.toLocaleString("fr-FR")} cartes importées`,`Dont ${freeCards().reduce((s,x)=>s+x.q,0).toLocaleString("fr-FR")} hors de tes decks`):st("warn",CC.org,"Pas encore de collection","Importe-la pour savoir ce que tu as déjà.")}
  <label for="cf">Fichier CSV exporté de ManaBox</label><input type="file" id="cf"><label for="ct">Ou colle son contenu</label><textarea id="ct"></textarea><button class="go" data-act="addcoll">Importer la collection</button><p class="dim small">Un nouvel import remplace le précédent.</p>
  <h2>État du moteur</h2><p class="dim">${(k=>k.length?`Étiquettes de cartes : ${k.filter(t=>tagState[t]).length} sur ${k.length} disponibles${k.some(t=>!tagState[t])?` (manquent : ${k.filter(t=>!tagState[t]).join(", ")})`:""}. `:"Ouvre « Remplacer » sur un deck pour charger les étiquettes de cartes.")(Object.keys(tagState))}</p>
- <h2>Tes avis</h2><p class="dim">${log.length?`${log.length} vote${log.length>1?"s":""} dans le journal. Le fichier contient tes votes, les cartes et les decks concernés.`:"Note les échanges avec les pouces pour améliorer les propositions."}</p><p class="row"><button class="go" data-act="votesfile">Enregistrer le fichier d'avis</button><button data-act="votes">Copier un résumé</button></p>
+ <h2>Tes avis</h2><p class="dim">${log.length?`${log.length} vote${log.length>1?"s":""} dans le journal. Le fichier contient tes votes, les cartes et les decks concernés.`:"Note les échanges avec les pouces pour améliorer les propositions."}</p><p class="row"><button class="go" data-act="sendvotes">Envoyer mes avis</button><button data-act="votesfile">Enregistrer le fichier</button><button data-act="votes">Copier un résumé</button></p>
  <h2>Sauvegarde</h2><p class="dim">Tout reste sur ce téléphone. Copie une sauvegarde pour changer d'appareil.</p><p class="row"><button data-act="backup">Copier la sauvegarde</button><button data-act="restore">Restaurer le texte collé</button></p>
  <p class="dim small">Lab99, version ${document.querySelector('meta[name="lab99-build"]').content}. Combos : Commander Spellbook. Données et images : Scryfall. Prix Cardmarket fournis par Scryfall, mis à jour chaque jour. Projet de fan non officiel, non approuvé par Wizards of the Coast.</p>`}
 /* ---- ma collection ---- */
@@ -972,7 +1005,7 @@ document.addEventListener("click",async ev=>{const b=ev.target.closest("button")
  if(D.tab){tab=D.tab==="up"&&b.parentNode.className==="tabs"&&REP.includes(lastRep)?lastRep:D.tab;if(REP.includes(tab))lastRep=tab;document.querySelectorAll("[data-tab]").forEach(x=>{if(x.parentNode.className==="tabs")x.setAttribute("aria-pressed",x.dataset.tab===tab||x.dataset.tab==="up"&&REP.includes(tab))});const tb=$(".tabs");if(tb&&b.matches(".st,.ov"))scrollTo({top:tb.getBoundingClientRect().top+scrollY-64-TOP,behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});else if(tb&&tb.getBoundingClientRect().top<=61+TOP)scrollTo(0,tb.nextElementSibling.offsetTop-126-TOP);return tabView(++run,real(cur),ana(cur)).catch(fail)}
  if(D.swap)return swapDlg(shown[D.swap]);
  if(D.bad)return voteDown(shown[D.bad]);if(D.good){const x=shown[D.good],on=b.getAttribute("aria-pressed")==="true";setVote(x,on?0:1);b.setAttribute("aria-pressed",!on);return toast(on?"Avis retiré.":"Merci, c'est noté.")}
- if(D.need)return needDlg(D.need);if(D.find){dlg.close();tab="fill";setCrit({role:D.find});return render()}if(D.un)return unfilter(D.un,D.v);switch(D.act){case"collfilter":collFilterDlg();break;case"collclear":setCF({...CF});break;case"collmore":cShow+=80;drawColl();break;case"crit":critDlg();break;case"fillgap":tab="fill";setCrit({role:null});await render();break;case"filter":filterDlg();break;case"morebuilds":showN+=15;buildView();break;case"addbuilt":addBuilt();break;case"export":exportDlg();break;case"fill":await fillBuilt();break;case"swapbuilt":swapBuilt();break;case"whybuilt":whyBuilt();break;case"plan":planDlg();break;case"more":limit+=15;refresh();break;case"pick":tab="list";render();break;case"menu":openMenu();break;case"update":menu.close();updateApp();break;case"manage":manageDlg();break;case"help":menu.close();helpDlg();break;case"sync":dlg.close();await syncDecks([cur]);break;case"syncall":await syncDecks(decks);break;case"user":await findUser();break;case"import":await importPicked();break;case"rename":{const n=$("#rn").value.trim();if(n){cur.name=n;save("lab99:decks",decks)}dlg.close();render();break}case"swapsel":cur.pick=[...sel];save("lab99:decks",decks);tab=REP.includes(lastRep)?lastRep:"up";scrollTo(0,0);render();break;case"clearsel":sel.clear();$("#rows").innerHTML=rowsHTML();selBar();break;case"unpick":cur.pick=[];sel.clear();save("lab99:decks",decks);refresh();break;case"votesfile":await saveVotes().catch(fail);break;case"votes":if(!votes.length)return toast("Aucun avis pour l'instant.");copy("Avis Lab99\n"+votes.map(v=>`${v.v>0?"BON":"MAUVAIS"} | ${v.cmd} | ${v.old} → ${v.new} | ${v.mode==="cheap"?"moins cher":v.mode==="fill"?"manque":"plus fort"} | v${v.ver}${v.why?" | "+WHY[v.why]:""}`).join("\n"),"Avis copiés. Colle-les dans la conversation avec Claude.");break;case"add":go("add");break;case"score":scoreSheet(ana(cur));break;case"why":whySheet(ana(cur),cur);break;case"addlink":b.disabled=true;await addLink();b.disabled=false;break;case"adddeck":b.disabled=true;await addDeck();b.disabled=false;break;case"build":b.disabled=true;await doBuild();b.disabled=false;break;
+ if(D.need)return needDlg(D.need);if(D.find){dlg.close();tab="fill";setCrit({role:D.find});return render()}if(D.un)return unfilter(D.un,D.v);switch(D.act){case"collfilter":collFilterDlg();break;case"collclear":setCF({...CF});break;case"collmore":cShow+=80;drawColl();break;case"crit":critDlg();break;case"fillgap":tab="fill";setCrit({role:null});await render();break;case"filter":filterDlg();break;case"morebuilds":showN+=15;buildView();break;case"addbuilt":addBuilt();break;case"export":exportDlg();break;case"fill":await fillBuilt();break;case"swapbuilt":swapBuilt();break;case"whybuilt":whyBuilt();break;case"plan":planDlg();break;case"more":limit+=15;refresh();break;case"pick":tab="list";render();break;case"menu":openMenu();break;case"update":menu.close();updateApp();break;case"manage":manageDlg();break;case"help":menu.close();helpDlg();break;case"sync":dlg.close();await syncDecks([cur]);break;case"syncall":await syncDecks(decks);break;case"user":await findUser();break;case"import":await importPicked();break;case"rename":{const n=$("#rn").value.trim();if(n){cur.name=n;save("lab99:decks",decks)}dlg.close();render();break}case"swapsel":cur.pick=[...sel];save("lab99:decks",decks);tab=REP.includes(lastRep)?lastRep:"up";scrollTo(0,0);render();break;case"clearsel":sel.clear();$("#rows").innerHTML=rowsHTML();selBar();break;case"unpick":cur.pick=[];sel.clear();save("lab99:decks",decks);refresh();break;case"sendvotes":await sendVotes().catch(fail);break;case"votesfile":await saveVotes().catch(fail);break;case"votes":if(!votes.length)return toast("Aucun avis pour l'instant.");copy("Avis Lab99\n"+votes.map(v=>`${v.v>0?"BON":"MAUVAIS"} | ${v.cmd} | ${v.old} → ${v.new} | ${v.mode==="cheap"?"moins cher":v.mode==="fill"?"manque":"plus fort"} | v${v.ver}${v.why?" | "+WHY[v.why]:""}`).join("\n"),"Avis copiés. Colle-les dans la conversation avec Claude.");break;case"add":go("add");break;case"score":scoreSheet(ana(cur));break;case"why":whySheet(ana(cur),cur);break;case"addlink":b.disabled=true;await addLink();b.disabled=false;break;case"adddeck":b.disabled=true;await addDeck();b.disabled=false;break;case"build":b.disabled=true;await doBuild();b.disabled=false;break;
  case"setcmd":{const n=$("#cs").value.trim();if(!n)return;cur.cmd=[n];const i=cur.list.findIndex(x=>key(x.n)===key(n));if(i>=0)cur.list.splice(i,1);save("lab99:decks",decks);render();break}
  case"del":{if(dlg.open)dlg.close();const d=cur,i=decks.indexOf(d);decks.splice(i,1);save("lab99:decks",decks);builds=null;go("decks");toast("Deck supprimé.",()=>{decks.splice(i,0,d);save("lab99:decks",decks);render()});break}
  
